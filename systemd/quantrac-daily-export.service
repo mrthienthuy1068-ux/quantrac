@@ -1,0 +1,10 @@
+[Unit]
+Description=Quan trac - Xuat Excel hang ngay
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/quantrac
+Environment=TZ=Asia/Ho_Chi_Minh
+ExecStart=%h/quantrac/.venv/bin/python -m app.export_daily
+TimeoutStartSec=1800
+UMask=0077

@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2f6fb">
+  <title>Quan trắc thủy văn</title>
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11m6-11v11"/></symbol>
+    <symbol id="i-log" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6m-6 4h6m-6 4h3"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5m-4.3-3a8 8 0 0 1 13-2l2.3 2.5m-16 5L6.3 17a8 8 0 0 0 13-2"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m-4-4 4 4 4-4M5 16v3a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3"/></symbol>
+    <symbol id="i-cloud-rain" viewBox="0 0 24 24"><path d="M5.5 15a4.5 4.5 0 1 1 1.2-8.8 6 6 0 0 1 11.1 2.4h.7a3.2 3.2 0 0 1 0 6.4M9 14l-2 4m7-4-2 4m5-1-2 4"/></symbol>
+    <symbol id="i-water" viewBox="0 0 24 24"><path d="M12 3c2.2 3 5 6 5 9a5 5 0 1 1-10 0c0-3 2.8-6 5-9ZM3 19c1.5 0 1.5 2 3 2s1.5-2 3-2 1.5 2 3 2 1.5-2 3-2 1.5 2 3 2 1.5-2 3-2"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10m-7 6h4"/><circle cx="8" cy="6" r="1.6" class="filled"/><circle cx="15" cy="12" r="1.6" class="filled"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5m0-8h.01"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v16h16M8 15l4-5 3 2 5-6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  </svg>
+
+  <a class="skip-link" href="#main">Đến nội dung chính</a>
+
+  <div class="shell">
+    <aside class="rail">
+      <div class="brand">
+        <img src="/static/icon.svg" width="40" height="40" alt="">
+        <div><strong>Quan trắc</strong><span>Thủy văn</span></div>
+      </div>
+      <nav class="navigation" aria-label="Màn hình">
+        <span class="nav-caption">Theo dõi</span>
+        <a href="#du-lieu" data-view="data" aria-current="page">
+          <svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>
+          <span>Dữ liệu quan trắc</span>
+        </a>
+        <a href="#nhat-ky" data-view="logs">
+          <svg class="icon" aria-hidden="true"><use href="#i-log"/></svg>
+          <span>Nhật ký thu thập</span>
+        </a>
+      </nav>
+      <div class="rail-footer">
+        <svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>
+        <div><span>Múi giờ Việt Nam</span><strong>UTC+07:00</strong></div>
+      </div>
+    </aside>
+
+    <main id="main" class="main" tabindex="-1">
+      <header class="masthead">
+        <div class="page-heading">
+          <h1 id="page-title">Dữ liệu quan trắc</h1>
+          <p id="page-description">Lượng mưa, mực nước và lưu lượng tại các trạm quan trắc.</p>
+        </div>
+        <div class="page-actions">
+          <label class="auto-control" title="Tự cập nhật dữ liệu và trạng thái nguồn mỗi 60 giây">
+            <input id="auto-refresh" class="switch" type="checkbox" checked>
+            <span>Tự cập nhật</span>
+          </label>
+          <button id="refresh" class="button button-secondary" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>
+            <span>Làm mới</span>
+          </button>
+          <button id="export" class="button button-primary" type="button" disabled>
+            <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
+            <span>Tải Excel</span>
+          </button>
+        </div>
+      </header>
+      <p id="export-notice" class="notice notice-error top-notice" role="alert" hidden></p>
+
+      <section class="source-section" aria-labelledby="source-heading">
+        <div class="section-heading">
+          <div class="source-section-title">
+            <h2 id="source-heading">Trạng thái nguồn</h2>
+            <p class="section-context">Toàn bộ dữ liệu lưu trữ</p>
+          </div>
+          <p id="status-checked" class="section-context" role="status"></p>
+        </div>
+        <p id="summary-notice" class="notice notice-error" role="alert" hidden></p>
+        <div id="source-cards" class="source-cards"></div>
+      </section>
+
+      <section id="data-view" aria-label="Dữ liệu quan trắc">
+        <form id="data-filters" class="panel filters" novalidate>
+          <div class="panel-heading filter-heading">
+            <h2><svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg>Bộ lọc dữ liệu</h2>
+            <span class="filter-limit">Tối đa 31 ngày</span>
+          </div>
+          <div class="filter-fields">
+            <label>Nguồn<select id="filter-source" name="source"><option value="">Tất cả nguồn</option><option value="vrain">Vrain</option><option value="buonkuop">Buôn Kuốp</option></select></label>
+            <label>Tỉnh / thành phố<select id="filter-city" name="city"><option value="">Tất cả địa phương</option></select></label>
+            <label>Trạm<span class="search-field"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="filter-station" name="station" type="search" placeholder="Tìm tên trạm" autocomplete="off" maxlength="200"></span></label>
+            <label>Chỉ tiêu<select id="filter-metric" name="metric"><option value="">Tất cả chỉ tiêu</option></select></label>
+            <label>Từ ngày<input id="filter-from" name="from" type="date" min="1970-01-01" max="9999-12-31" required></label>
+            <label>Đến ngày<input id="filter-to" name="to" type="date" min="1970-01-01" max="9999-12-31" required></label>
+          </div>
+          <div class="filter-actions">
+            <div class="presets" role="group" aria-label="Chọn nhanh khoảng ngày">
+              <button type="button" class="preset" data-preset="today" aria-pressed="true">Hôm nay</button>
+              <button type="button" class="preset" data-preset="yesterday" aria-pressed="false">Hôm qua</button>
+              <button type="button" class="preset" data-preset="7" aria-pressed="false">7 ngày</button>
+              <button type="button" class="preset" data-preset="30" aria-pressed="false">30 ngày</button>
+            </div>
+            <button type="submit" id="apply" class="button button-primary">Áp dụng</button>
+          </div>
+          <p id="filters-notice" class="notice notice-error" role="alert" hidden></p>
+          <p id="filters-dirty" class="filter-dirty" role="status" hidden>Áp dụng bộ lọc để cập nhật bảng và tệp Excel.</p>
+        </form>
+
+        <section class="panel results" aria-labelledby="matrix-heading">
+          <div class="panel-heading results-heading">
+            <div>
+              <h2 id="matrix-heading">Bảng số liệu</h2>
+              <p id="matrix-meta" class="section-context" role="status">Đang tải dữ liệu…</p>
+            </div>
+            <div id="time-navigation" class="time-navigation" role="group" aria-label="Khoảng thời gian hiển thị" hidden>
+              <button id="time-prev" type="button" class="button button-icon" title="Khoảng trước" aria-label="Khoảng trước">
+                <svg class="icon" aria-hidden="true"><use href="#i-left"/></svg>
+              </button>
+              <span id="time-range" aria-live="polite"></span>
+              <button id="time-next" type="button" class="button button-icon" title="Khoảng tiếp" aria-label="Khoảng tiếp">
+                <svg class="icon" aria-hidden="true"><use href="#i-right"/></svg>
+              </button>
+            </div>
+          </div>
+          <p id="matrix-notice" class="notice notice-error results-notice" role="alert" hidden></p>
+          <div id="matrix-state" class="empty-state" role="status">
+            <svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>
+            <strong>Đang tải số liệu</strong>
+          </div>
+          <div id="matrix-scroll" class="table-scroll matrix-scroll" tabindex="0" role="region" aria-label="Bảng số liệu theo thời điểm" hidden>
+            <table id="matrix-table" class="matrix-table">
+              <caption class="sr-only">Số liệu theo trạm, chỉ tiêu và thời điểm (giờ Việt Nam)</caption>
+              <thead id="matrix-head"></thead>
+              <tbody id="matrix-body"></tbody>
+            </table>
+          </div>
+          <div id="matrix-footer" class="results-footer" hidden>
+            <p id="matrix-count" class="section-context" role="status"></p>
+            <nav class="page-navigation" aria-label="Trang số liệu">
+              <button id="matrix-prev" type="button" class="button button-icon" title="Trang trước" aria-label="Trang trước"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></button>
+              <span id="matrix-page" aria-live="polite"></span>
+              <button id="matrix-next" type="button" class="button button-icon" title="Trang tiếp" aria-label="Trang tiếp"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
+            </nav>
+          </div>
+          <div class="table-note">
+            <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
+            <p><span id="display-note">Bảng chỉ hiển thị số liệu KTTV đúng phút 00. Excel giữ số liệu 15 phút.</span> Dấu <span class="dash">—</span> biểu thị giá trị thiếu.</p>
+          </div>
+        </section>
+      </section>
+
+      <section id="logs-view" aria-label="Nhật ký thu thập" hidden>
+        <section class="panel results" aria-labelledby="logs-heading">
+          <div class="panel-heading logs-heading">
+            <div>
+              <h2 id="logs-heading">Các lần thu thập</h2>
+              <p id="logs-meta" class="section-context" role="status">Đang tải nhật ký…</p>
+            </div>
+            <div class="log-filters">
+              <label>Nguồn<select id="log-source"><option value="">Tất cả nguồn</option><option value="vrain">Vrain</option><option value="buonkuop">Buôn Kuốp</option></select></label>
+              <label>Kết quả<select id="log-status"><option value="">Tất cả kết quả</option><option value="ok">Thành công</option><option value="error">Có lỗi</option><option value="running">Đang chạy</option></select></label>
+            </div>
+          </div>
+          <p id="logs-notice" class="notice notice-error results-notice" role="alert" hidden></p>
+          <div id="logs-state" class="empty-state" role="status">
+            <svg class="icon" aria-hidden="true"><use href="#i-log"/></svg>
+            <strong>Đang tải nhật ký</strong>
+          </div>
+          <div id="logs-scroll" class="table-scroll logs-scroll" tabindex="0" role="region" aria-label="Bảng nhật ký thu thập" hidden>
+            <table class="logs-table">
+              <caption class="sr-only">Nhật ký các lần thu thập theo giờ Việt Nam</caption>
+              <thead><tr><th scope="col">Bắt đầu</th><th scope="col">Kết thúc</th><th scope="col">Nguồn</th><th scope="col">Kết quả</th><th scope="col">Số dòng</th><th scope="col">Thông báo</th></tr></thead>
+              <tbody id="logs-body"></tbody>
+            </table>
+          </div>
+          <div id="logs-footer" class="results-footer" hidden>
+            <p id="logs-count" class="section-context" role="status"></p>
+            <nav class="page-navigation" aria-label="Trang nhật ký">
+              <button id="logs-prev" type="button" class="button button-icon" title="Trang trước" aria-label="Trang trước"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></button>
+              <span id="logs-page" aria-live="polite"></span>
+              <button id="logs-next" type="button" class="button button-icon" title="Trang tiếp" aria-label="Trang tiếp"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
+            </nav>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="station-dialog" aria-labelledby="station-title" aria-describedby="station-description">
+    <div class="dialog-heading">
+      <div>
+        <h2 id="station-title">Chi tiết trạm</h2>
+        <p id="station-description" class="section-context"></p>
+      </div>
+      <form method="dialog"><button type="submit" class="button button-icon" aria-label="Đóng chi tiết trạm" title="Đóng" autofocus><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></form>
+    </div>
+    <div class="dialog-body">
+      <p id="station-notice" class="notice notice-error" role="alert" hidden></p>
+      <div id="station-state" class="empty-state" role="status">
+        <svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg>
+        <strong>Đang tải biểu đồ</strong>
+      </div>
+      <div id="station-detail" hidden>
+        <div class="chart-heading">
+          <h3 id="chart-metric"></h3>
+          <span id="chart-dates" class="section-context"></span>
+        </div>
+        <p id="chart-no-values" class="chart-no-values" hidden>Không có giá trị số trong khoảng ngày đã chọn.</p>
+        <div id="series-chart" class="series-chart" tabindex="0" role="region" aria-label="Biểu đồ số liệu"></div>
+        <details id="series-details">
+          <summary>Xem số liệu dạng bảng</summary>
+          <div class="table-scroll series-table-scroll" tabindex="0" role="region" aria-label="Bảng số liệu của trạm">
+            <table class="series-table">
+              <caption class="sr-only">Số liệu của trạm theo thời điểm (giờ Việt Nam)</caption>
+              <thead><tr><th scope="col">Thời điểm</th><th scope="col" id="series-value-heading">Giá trị</th><th scope="col">Ghi chú</th></tr></thead>
+              <tbody id="series-body"></tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>

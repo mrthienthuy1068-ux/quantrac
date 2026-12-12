@@ -1,0 +1,10 @@
+[Unit]
+Description=Quan trac - Thu thap so lieu moi gio
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/quantrac
+Environment=TZ=Asia/Ho_Chi_Minh
+ExecStart=%h/quantrac/.venv/bin/python -m app.collect --prune
+TimeoutStartSec=600
+UMask=0077

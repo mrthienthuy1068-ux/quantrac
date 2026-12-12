@@ -1,0 +1,15 @@
+[Unit]
+Description=Quan trac - Web UI
+
+[Service]
+Type=simple
+WorkingDirectory=%h/quantrac
+Environment=TZ=Asia/Ho_Chi_Minh
+EnvironmentFile=-%h/quantrac/web.env
+ExecStart=%h/quantrac/.venv/bin/python -m uvicorn app.web:app --host 127.0.0.1 --port 8088
+Restart=on-failure
+RestartSec=5s
+UMask=0077
+
+[Install]
+WantedBy=default.target

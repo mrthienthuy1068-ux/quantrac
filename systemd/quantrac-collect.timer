@@ -1,0 +1,11 @@
+[Unit]
+Description=Quan trac - Lich thu thap phut 05
+
+[Timer]
+OnCalendar=*-*-* *:05:00 Asia/Ho_Chi_Minh
+Persistent=true
+AccuracySec=30s
+Unit=quantrac-collect.service
+
+[Install]
+WantedBy=timers.target

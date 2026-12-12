@@ -1,0 +1,10 @@
+[Unit]
+Description=Quan trac - Lich xuat Excel 00:15
+
+[Timer]
+OnCalendar=*-*-* 00:15:00 Asia/Ho_Chi_Minh
+Persistent=true
+Unit=quantrac-daily-export.service
+
+[Install]
+WantedBy=timers.target
