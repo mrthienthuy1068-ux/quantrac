@@ -91,7 +91,7 @@ def download(conn, timestamp):
     return data
 
 
-def import_snapshot(conn, data, run_id, timestamp):
+def import_snapshot(conn, data, run_id, timestamp, *, live=False):
     day = data.get("day")
     if not day or date_range(day, day)[0] != day:
         raise ValueError("Thiếu ngày truy vấn ma trận KTTV")
@@ -130,6 +130,12 @@ def import_snapshot(conn, data, run_id, timestamp):
         key = (station, ts, r["metric"])
         readings[key] = dict(source="vgtb", station=station, ts=ts, metric=r["metric"],
                              value=r["value"], value_text=r["note"])
+    return save_observations(conn, stations, profiles, readings, run_id, live=live)
+
+
+def save_observations(conn, stations, profiles, readings, run_id, *, live):
+    if live and not any(row["value"] is not None for row in readings.values()):
+        raise ValueError("Nguồn VGTB không trả về số đo hợp lệ")
     with conn:
         upsert_stations(conn, list(stations.values()), commit=False)
         set_station_profiles(conn, profiles)

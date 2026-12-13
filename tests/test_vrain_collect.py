@@ -77,9 +77,10 @@ def test_new_database_province_filter_initializes_metadata(db_conn, monkeypatch)
     assert db_conn.execute("SELECT COUNT(*) FROM vrain_counters").fetchone()[0] == 1
 
 
-def test_nonfinite_counters_are_rejected(capture, db_conn):
+@pytest.mark.parametrize("invalid", [float("inf"), None, False, True])
+def test_invalid_counters_are_rejected(capture, db_conn, invalid):
     with pytest.raises(RuntimeError):
-        capture("2026-12-07T07:05", float("inf"))
+        capture("2026-12-07T07:05", invalid)
     assert db_conn.execute("SELECT COUNT(*) FROM readings").fetchone()[0] == 0
 
 

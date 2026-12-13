@@ -121,6 +121,35 @@ node node/export-daily.js 2026-12-06
 
 ---
 
+## Cảnh báo lỗi nguồn qua giao diện và email
+
+Ứng dụng theo dõi riêng Vrain, Buôn Kuốp và Vu Gia – Thu Bồn. Khi một lượt thu thập thất bại, chẳng hạn do mất kết nối, API trả lỗi hoặc toàn bộ nguồn trực tuyến không có số đo hợp lệ, ứng dụng sẽ báo lỗi. Giá trị 0 và số đo trùng với lần trước vẫn hợp lệ.
+
+- **Giao diện** tự hiển thị cảnh báo đỏ kèm tên nguồn và giờ Việt Nam. Bấm **Xem nhật ký** để mở các lần lỗi của nguồn đó. Cảnh báo vẫn hiện trong lúc thử lại và biến mất khi thu thập thành công. Nếu đang mở trang, bạn sẽ thấy thông báo phục hồi màu xanh.
+- **Email** hoạt động cả khi bạn đóng trình duyệt. Mỗi nguồn gửi một thư khi bắt đầu gặp lỗi và một thư khi lấy lại được số liệu. Nếu gửi thư thất bại, ứng dụng vẫn thu thập các nguồn khác và thử gửi lại ở lượt sau nếu thông báo còn phù hợp. Giữ thư mục dữ liệu SQLite trên ổ lưu trữ lâu dài để tránh báo lặp khi triển khai lại.
+
+Lịch mặc định kiểm tra lúc phút 05 mỗi giờ. Khi bật **Tự cập nhật**, trang đang mở tải lại trạng thái mỗi 60 giây. Bấm **Làm mới** chỉ đọc kết quả đã lưu. Nếu ứng dụng hoặc lịch thu thập ngừng chạy, hệ thống không thể tự gửi cảnh báo.
+
+### Bật email trên BotKeep bằng Gmail
+
+1. Đăng nhập tài khoản Gmail dùng để gửi thư, bật **Xác minh 2 bước**, rồi mở [Mật khẩu ứng dụng của Google](https://myaccount.google.com/apppasswords). Tạo mật khẩu cho `QuanTrac` và sao chép 16 ký tự, bỏ dấu cách. Giữ kín mật khẩu này.
+2. Trên [BotKeep](https://botkeep.cloud/app), mở **quantrac → GitHub**, cập nhật từ nhánh `main` và cho ứng dụng chạy `npm install` để cài thư viện gửi thư.
+3. Vào **Environment**. Tạo từng biến dưới đây, thay các giá trị ví dụ bằng thông tin của bạn. Lưu mật khẩu ở dạng **Secret**. Bạn có thể dùng cùng một Gmail để gửi và nhận.
+
+| Tên biến | Giá trị ví dụ |
+| --- | --- |
+| `QUANTRAC_SMTP_HOST` | `smtp.gmail.com` |
+| `QUANTRAC_SMTP_PORT` | `465` |
+| `QUANTRAC_SMTP_USER` | `diachi.gui@gmail.com` |
+| `QUANTRAC_SMTP_PASSWORD` | Mật khẩu ứng dụng vừa tạo ở bước 1 |
+| `QUANTRAC_ALERT_TO` | `diachi.nhan@gmail.com` |
+
+4. Bấm **Save** rồi **Restart**. Nếu có terminal chạy lệnh trong môi trường ứng dụng, chạy `npm run alert:test` một lần để gửi thư **[Quan trắc] Thư thử**. Kiểm tra cả hộp thư rác. Lệnh này không gọi nguồn dữ liệu và không tạo sự cố giả.
+
+Ứng dụng cần kết nối ra máy chủ SMTP. Cổng `465` dùng TLS ngay khi kết nối. Nếu nhà cung cấp hỗ trợ STARTTLS, bạn có thể dùng cổng `587`. Đặt thêm `QUANTRAC_ALERT_FROM` nếu địa chỉ gửi được phép khác với tên đăng nhập SMTP. Để tắt email, bỏ `QUANTRAC_ALERT_TO`. Cảnh báo trên giao diện vẫn hoạt động.
+
+Với **Python và systemd**, thêm các biến trên vào `~/quantrac/web.env` (quyền `0600`), mỗi dòng có dạng `TÊN_BIẾN=giá_trị`. Dịch vụ thu thập đọc lại tệp vào lượt kế tiếp. Để gửi thư thử trong môi trường đã nạp các biến này, chạy `.venv/bin/python -m app.alerts --test`.
+
 ## Nguồn Vu Gia – Thu Bồn (VGTB)
 
 Python và Node.js mặc định gọi trực tiếp API dữ liệu KTTV, hồ chứa và hồ thủy lợi. Các truy vấn bên dưới hiện cho phép đọc khi chưa đăng nhập. Trên BotKeep, cập nhật ứng dụng từ nhánh `main`, bấm **Restart**, rồi xem **Nhật ký thu thập → Vu Gia – Thu Bồn** sau lượt chạy tiếp theo. Lịch mặc định chạy ở phút 05 mỗi giờ.

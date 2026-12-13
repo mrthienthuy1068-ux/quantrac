@@ -27,3 +27,43 @@ def check_monitoring(page):
     assert page.locator("#catalog-body tr").count() == 2
     assert "2 có số liệu" in page.locator("#catalog-count").inner_text()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    check_source_alerts(page)
+
+
+def check_source_alerts(page):
+    summary = page.request.get(page.url.split("#")[0] + "api/summary").json()
+    failure = {"id": 100, "status": "error", "finished_at": "2026-12-07T01:05:00Z", "message": "private detail"}
+    summary["vrain"].update(status="error", active_error=failure, last_run=failure)
+    page.route("**/api/summary", lambda route: route.fulfill(json=summary))
+    page.locator("#refresh").click()
+    alert = page.locator("#source-alert-vrain")
+    alert.wait_for()
+    assert "Vrain" in alert.inner_text() and "08:05" in alert.inner_text()
+    assert "private detail" not in alert.inner_text()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+    summary["vrain"].update(status="running", last_run={"status": "running"})
+    with page.expect_response("**/api/summary"):
+        page.locator("#refresh").click()
+    page.locator('[data-source="vrain"] [data-status="running"]').wait_for()
+    with page.expect_response("**/api/runs?*") as logs:
+        alert.get_by_role("button").click()
+    assert "source=vrain" in logs.value.url and "status=error" in logs.value.url and "page=1&" in logs.value.url
+    assert page.locator("#log-source").input_value() == "vrain"
+    assert page.locator("#log-status").input_value() == "error"
+    summary["vrain"].update(status="ok", active_error=None, last_run={"status": "ok"})
+    page.locator("#refresh").click()
+    page.locator("#source-recovery").wait_for()
+    assert "Vrain" in page.locator("#source-recovery").inner_text()
+    assert alert.count() == 0
+    # A successful retry and the start of a new run can both occur between refreshes.
+    summary["vrain"].update(status="error", active_error=failure, last_run=failure)
+    page.locator("#refresh").click()
+    alert.wait_for()
+    summary["vrain"].update(status="running", active_error=None, last_run={"status": "running"},
+                            last_success="2026-12-07T02:05:00Z")
+    page.locator("#refresh").click()
+    page.locator('[data-source="vrain"] [data-status="running"]').wait_for()
+    assert alert.count() == 0
+    assert "Vrain" in page.locator("#source-recovery").inner_text()
+    page.unroute("**/api/summary")

@@ -11,13 +11,15 @@
   "scripts": {
     "start": "node index.js",
     "collect": "node node/collect.js",
+    "alert:test": "node node/alerts.js --test",
     "export:daily": "node node/export-daily.js",
     "test": "node --test tests/node/*.test.js"
   },
   "dependencies": {
     "exceljs": "^4.4.0",
     "express": "^4.21.2",
-    "node-cron": "^3.0.3"
+    "node-cron": "^3.0.3",
+    "nodemailer": "^10.6.6"
   },
   "optionalDependencies": {
     "better-sqlite3": "^11.8.1"

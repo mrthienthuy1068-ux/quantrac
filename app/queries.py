@@ -133,6 +133,12 @@ def summary(conn):
                      FROM stations s WHERE s.source=?)""", (source,),
         ).fetchone()
         last_run = conn.execute('SELECT * FROM runs WHERE source=? ORDER BY id DESC LIMIT 1', (source,)).fetchone()
+        completed = last_run
+        if last_run and last_run['status'] == 'running':
+            completed = conn.execute(
+                "SELECT * FROM runs WHERE source=? AND status IN ('ok','error') ORDER BY id DESC LIMIT 1",
+                (source,),
+            ).fetchone()
         success = conn.execute("SELECT finished_at FROM runs WHERE source=? AND status='ok' ORDER BY id DESC LIMIT 1", (source,)).fetchone()
         age = max(0, int((now.timestamp() - totals['last']) / 60)) if totals['last'] is not None else None
         status = 'empty' if age is None else ('stale' if age > 120 else 'ok')
@@ -150,6 +156,7 @@ def summary(conn):
             first_ts=fmt_ts(totals['first']) if totals['first'] is not None else None,
             last_ts=fmt_ts(totals['last']) if totals['last'] is not None else None,
             age_minutes=age, status=status, last_run=dict(last_run) if last_run else None,
+            active_error=dict(completed) if completed and completed['status'] == 'error' else None,
             last_success=success['finished_at'] if success else None)
     out['runs'] = [dict(r) for r in conn.execute('SELECT * FROM runs ORDER BY id DESC LIMIT 12')]
     return out

@@ -157,11 +157,12 @@ test("new database province filter initializes metadata", async () => {
   }
 });
 
-test("nonfinite and null counters are rejected", async () => {
+test("invalid counters are rejected", async () => {
   const ctx = createTempContext();
   try {
-    await assert.rejects(() => runCapture(ctx, "2026-12-07T07:05", Infinity));
-    await assert.rejects(() => runCapture(ctx, "2026-12-07T07:05", null));
+    for (const invalid of [Infinity, null, false, true]) {
+      await assert.rejects(() => runCapture(ctx, "2026-12-07T07:05", invalid));
+    }
     assert.equal(ctx.conn.get("SELECT COUNT(*) AS n FROM readings").n, 0);
   } finally {
     ctx.cleanup();

@@ -5,6 +5,7 @@ import traceback
 from datetime import datetime, timezone
 
 from . import config
+from .alerts import notify_source
 from .collectors import buonkuop, vgtb, vrain
 from .db import connect, init_db, log_run, prune
 
@@ -38,6 +39,7 @@ def run(sources=None, do_prune=False):
             conn.commit()
             results.append((name, status, rows, msg))
             print(f"[{finished}] {name}: {status} - {msg}")
+            notify_source(conn, name)
         if do_prune and config.RETENTION_DAYS > 0:
             n = prune(conn, config.RETENTION_DAYS)
             print(f"prune: xoá {n} dòng cũ hơn {config.RETENTION_DAYS} ngày")

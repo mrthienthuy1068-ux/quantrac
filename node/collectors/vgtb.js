@@ -3,7 +3,7 @@
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const config = require("../config");
-const { nowUtcIso, setStationProfiles, upsertReadings, upsertStations } = require("../db");
+const { nowUtcIso } = require("../db");
 const { CATEGORIES, METRIC_UNITS } = require("../metrics");
 const { dayBounds, fmtTs } = require("../util");
 const vgtbApi = require("./vgtb-api");
@@ -64,7 +64,8 @@ function numeric(raw) {
 async function collect(conn, { runId = null, fetchJson = fetch } = {}) {
   if (!config.VGTB_CONFIG) throw new Error("Đang tắt nguồn VGTB. Đặt VGTB_CONFIG=api để thu thập trực tiếp.");
   if (config.VGTB_CONFIG === "api") {
-    return vgtbApi.importSnapshot(conn, await vgtbApi.download(conn, observationTime, fetchJson), runId, observationTime);
+    const snapshot = await vgtbApi.download(conn, observationTime, fetchJson);
+    return vgtbApi.importSnapshot(conn, snapshot, runId, observationTime, { live: true });
   }
   const feeds = await readJson(config.VGTB_CONFIG);
   if (feeds?.format === vgtbApi.format) return vgtbApi.importSnapshot(conn, feeds, runId, observationTime);
@@ -110,17 +111,8 @@ async function collect(conn, { runId = null, fetchJson = fetch } = {}) {
       }
     }
   }
-  conn.beginImmediate();
-  try {
-    upsertStations(conn, [...stations.values()], { commit: false });
-    setStationProfiles(conn, profiles.values());
-    const changed = upsertReadings(conn, [...readings.values()], runId, { commit: false });
-    conn.commit();
-    return changed;
-  } catch (err) {
-    conn.rollback();
-    throw err;
-  }
+  const live = Object.values(feeds).some((spec) => spec.url);
+  return vgtbApi.saveObservations(conn, stations, profiles.values(), readings, runId, { live });
 }
 
 module.exports = { collect };

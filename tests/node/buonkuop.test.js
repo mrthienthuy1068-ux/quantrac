@@ -19,6 +19,25 @@ test("ktvv station tables are identified as observation gauges", () => {
   assert.equal(buonkuop.COLUMNS["Mực nước (m)"][0], "water_level_m");
 });
 
+test("pump data rejects missing levels and accepts repeated zero", async (t) => {
+  const ctx = createTempContext();
+  t.after(() => ctx.cleanup());
+  const now = vnDate("2026-12-07T08:15");
+  function collectLevel(level) {
+    const html = `
+      <h5 class="card-title">Trạm bơm</h5>
+      <table><tr><th>Ký hiệu</th><th>Tên trạm</th><th>Mực nước</th><th>Sân/đường</th></tr>
+      <tr><td>TB1</td><td>Bơm Krông Ana</td><td>${level}</td><td>421,0</td></tr></table>`;
+    return buonkuop.collect(ctx.conn, { now, fetchText: async () => html });
+  }
+  for (const invalid of ["-", "NaN"]) {
+    await assert.rejects(collectLevel(invalid), /Buôn Kuốp không trả về số đo hợp lệ/);
+  }
+  assert.equal(ctx.conn.get("SELECT COUNT(*) AS n FROM stations").n, 0);
+  assert.equal(await collectLevel("0"), 1);
+  assert.equal(await collectLevel("0"), 0);
+});
+
 test("collect parses reservoir, TTV KTTV quarter-hour, and pump tables", async () => {
   const html = `
     <div class="card">

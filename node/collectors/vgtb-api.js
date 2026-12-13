@@ -97,7 +97,7 @@ async function download(conn, timestamp, fetchJson = fetch, day = todayLocal()) 
   return data;
 }
 
-function importSnapshot(conn, data, runId, timestamp) {
+function importSnapshot(conn, data, runId, timestamp, { live = false } = {}) {
   if (!data.day) throw new Error("Thiếu ngày truy vấn ma trận KTTV");
   dateRange(data.day, data.day);
   const cutoff = timestamp(data.captured_at);
@@ -137,11 +137,19 @@ function importSnapshot(conn, data, runId, timestamp) {
     const key = JSON.stringify([station, ts, r.metric]);
     readings.set(key, { source: "vgtb", station, ts, metric: r.metric, value: r.value, value_text: r.note });
   }
+  return saveObservations(conn, stations, profiles, readings, runId, { live });
+}
+
+function saveObservations(conn, stations, profiles, readings, runId, { live }) {
+  const rows = [...readings.values()];
+  if (live && !rows.some((row) => Number.isFinite(row.value))) {
+    throw new Error("Nguồn VGTB không trả về số đo hợp lệ");
+  }
   conn.beginImmediate();
   try {
     upsertStations(conn, [...stations.values()], { commit: false });
     setStationProfiles(conn, profiles);
-    const changed = upsertReadings(conn, [...readings.values()], runId, { commit: false });
+    const changed = upsertReadings(conn, rows, runId, { commit: false });
     conn.commit();
     return changed;
   } catch (err) {
@@ -150,4 +158,4 @@ function importSnapshot(conn, data, runId, timestamp) {
   }
 }
 
-module.exports = { format, requestHeaders, download, importSnapshot };
+module.exports = { format, requestHeaders, download, importSnapshot, saveObservations };

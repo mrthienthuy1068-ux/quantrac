@@ -44,7 +44,8 @@ def test_native_api_reads_all_three_groups_without_sign_in(db_conn, native_api, 
     set_credentials(monkeypatch, account, token)
     catalog = {"items": [], "total": 0}
     routes = {
-        "/api/v1/kttv/matrix": {"time_headers": [], "rows": []},
+        "/api/v1/kttv/matrix": {"time_headers": ["00:00"], "rows": [
+            {"station_id": "A", "name": "Gauge A", "values": {"00:00": 0}}]},
         "/api/v1/reservoirs": catalog,
         "/api/v1/reservoirs/observations/matrix": [],
         "/api/v1/irrigation-reservoirs": catalog,
@@ -58,8 +59,27 @@ def test_native_api_reads_all_three_groups_without_sign_in(db_conn, native_api, 
         return httpx.Response(200, json=routes.pop(request.url.path))
 
     monkeypatch.setattr(httpx, "Client", partial(httpx.Client, transport=httpx.MockTransport(respond)))
-    assert vgtb.collect(db_conn) == 0
+    assert vgtb.collect(db_conn) == 1
     assert not routes
+
+
+def test_native_api_rejects_missing_measurements_but_allows_offline_catalog(db_conn, native_api, monkeypatch, tmp_path):
+    snapshot = json.loads((FIXTURES / "native-api.json").read_text())
+    for category in ("reservoir", "irrigation"):
+        snapshot[category]["matrix"] = []
+        snapshot[category]["history"] = []
+    snapshot["kttv"]["rows"][0]["values"]["08:00"] = None
+    monkeypatch.setattr(vgtb.vgtb_api, "download", lambda *_: snapshot)
+    with pytest.raises(ValueError, match="VGTB không trả về số đo hợp lệ"):
+        vgtb.collect(db_conn)
+    assert db_conn.execute("SELECT COUNT(*) FROM stations").fetchone()[0] == 0
+
+    snapshot["kttv"]["rows"] = []
+    file = tmp_path / "catalog.json"
+    file.write_text(json.dumps(snapshot))
+    monkeypatch.setattr(config, "VGTB_CONFIG", str(file))
+    assert vgtb.collect(db_conn) == 0
+    assert db_conn.execute("SELECT COUNT(*) FROM stations").fetchone()[0] == 3
 
 
 @pytest.mark.parametrize(("status", "account", "token"), [
@@ -211,6 +231,12 @@ def test_https_feed_correction_updates_the_same_reading(db_conn, monkeypatch, tm
     payload["samples"]["irrigation"][0]["volume"] = 2.25
     assert vgtb.collect(db_conn) == 1
     assert vgtb.collect(db_conn) == 0
+    payload["samples"]["irrigation"][0]["volume"] = None
+    with pytest.raises(ValueError, match="VGTB không trả về số đo hợp lệ"):
+        vgtb.collect(db_conn)
+    payload["samples"]["irrigation"] = []
+    with pytest.raises(ValueError, match="VGTB không trả về số đo hợp lệ"):
+        vgtb.collect(db_conn)
     assert [r["value"] for r in db_conn.execute("SELECT value FROM readings")] == [2.25]
 
 

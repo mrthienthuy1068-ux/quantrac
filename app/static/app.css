@@ -649,6 +649,24 @@ table tbody tr:last-child > * { border-bottom: 0; }
 }
 
 .source-section .notice { margin-bottom: 9px; }
+.source-alert { display: flex; align-items: center; gap: 10px; padding-block: 4px; }
+.source-alert p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 10px; }
+.source-alert strong { font-size: 14px; }
+.source-alert span { font-variant-numeric: tabular-nums; }
+.source-alert button {
+  flex: none;
+  margin-left: auto;
+  min-height: 40px;
+  padding: 0 3px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-weight: 670;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.source-alert button:hover { color: #5e1b19; }
+#source-recovery { background: #e7f6ed; border-color: #c6e4d2; color: #23603c; font-size: 13px; }
 .top-notice { margin: -13px 0 15px; }
 .filters .notice { margin-top: 9px; }
 .results-notice { margin: 0 16px 10px; }

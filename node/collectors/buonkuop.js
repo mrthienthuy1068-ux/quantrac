@@ -252,8 +252,8 @@ async function collect(conn, opts = {}) {
   rows.push(...pump);
   for (const r of pump) seen.add(r.station);
 
-  if (rows.length === 0) {
-    throw new Error("Không bóc được số liệu nào từ HTML nguồn");
+  if (!rows.some((row) => Number.isFinite(row.value))) {
+    throw new Error("Nguồn Buôn Kuốp không trả về số đo hợp lệ");
   }
 
   const stations = [...seen].sort().map((station) => ({

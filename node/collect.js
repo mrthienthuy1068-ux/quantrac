@@ -1,6 +1,7 @@
 "use strict";
 
 const config = require("./config");
+const { notifySource } = require("./alerts");
 const { connect, initDb, logRun, nowUtcIso, prune } = require("./db");
 const vrain = require("./collectors/vrain");
 const buonkuop = require("./collectors/buonkuop");
@@ -53,6 +54,7 @@ async function run({
       );
       results.push([name, status, rows, msg]);
       console.log(`[${finished}] ${name}: ${status} - ${msg}`);
+      await notifySource(conn, name);
     }
     if (doPrune && config.RETENTION_DAYS > 0) {
       const deleted = prune(conn, config.RETENTION_DAYS);

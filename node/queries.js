@@ -215,6 +215,9 @@ function summary(conn, now = new Date()) {
       "SELECT * FROM runs WHERE source=? ORDER BY id DESC LIMIT 1",
       source
     );
+    const completed = lastRun?.status === "running"
+      ? conn.get("SELECT * FROM runs WHERE source=? AND status IN ('ok','error') ORDER BY id DESC LIMIT 1", source)
+      : lastRun;
     const success = conn.get(
       "SELECT finished_at FROM runs WHERE source=? AND status='ok' ORDER BY id DESC LIMIT 1",
       source
@@ -244,6 +247,7 @@ function summary(conn, now = new Date()) {
       age_minutes: age,
       status,
       last_run: lastRun,
+      active_error: completed?.status === "error" ? completed : null,
       last_success: success ? success.finished_at : null,
     };
   }

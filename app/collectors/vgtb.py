@@ -8,7 +8,7 @@ from pathlib import Path
 import httpx
 
 from .. import config
-from ..db import now_utc_iso, set_station_profiles, upsert_readings, upsert_stations
+from ..db import now_utc_iso
 from ..metrics import CATEGORIES, METRIC_UNITS
 from ..util import TZINFO
 from . import vgtb_api
@@ -67,7 +67,8 @@ def collect(conn, run_id=None):
     if not config.VGTB_CONFIG:
         raise ValueError("Đang tắt nguồn VGTB. Đặt VGTB_CONFIG=api để thu thập trực tiếp.")
     if config.VGTB_CONFIG == "api":
-        return vgtb_api.import_snapshot(conn, vgtb_api.download(conn, _timestamp), run_id, _timestamp)
+        snapshot = vgtb_api.download(conn, _timestamp)
+        return vgtb_api.import_snapshot(conn, snapshot, run_id, _timestamp, live=True)
     path = Path(config.VGTB_CONFIG)
     feeds = json.loads(path.read_text(encoding="utf-8-sig"))
     if isinstance(feeds, dict) and feeds.get("format") == vgtb_api.FORMAT:
@@ -108,7 +109,5 @@ def collect(conn, run_id=None):
                                          value=value, value_text=None)
             except (KeyError, TypeError, ValueError, OverflowError) as exc:
                 raise ValueError(f"VGTB {category}, bản ghi {index}: {exc}") from None
-    with conn:
-        upsert_stations(conn, list(stations.values()), commit=False)
-        set_station_profiles(conn, profiles.values())
-        return upsert_readings(conn, list(readings.values()), run_id=run_id, commit=False)
+    live = any(spec.get("url") for spec in feeds.values())
+    return vgtb_api.save_observations(conn, stations, profiles.values(), readings, run_id, live=live)

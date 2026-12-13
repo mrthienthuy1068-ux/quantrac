@@ -46,6 +46,7 @@ const state = {
   detail: null,
   catalog: [],
   timer: null,
+  recoveryTimer: null,
   lastRefresh: 0,
 };
 const dialog = get("station-dialog");
@@ -178,6 +179,59 @@ function statusBadge(status, label) {
   return badge;
 }
 
+function showSourceErrors(key) {
+  get("log-source").value = key;
+  get("log-status").value = "error";
+  if (state.view === "logs") {
+    void loadLogs(1, true);
+  } else {
+    state.logs.page = 1;
+    state.logs.data = null;
+    location.hash = "#nhat-ky";
+    setView();
+  }
+  get("logs-heading").focus();
+}
+
+function renderSourceAlerts(summary) {
+  const recovered = [];
+  for (const [key, source] of Object.entries(sources)) {
+    const result = summary[key];
+    if (!result) continue;
+    const failed = result.active_error ?? (result.last_run?.status === "error" ? result.last_run : null);
+    const id = "source-alert-" + key;
+    const previous = get(id);
+    if (!failed) {
+      if (previous && (result.last_run?.status === "ok" || (result.active_error === null && result.last_success))) {
+        previous.remove();
+        recovered.push(source.name);
+      }
+      continue;
+    }
+    const time = formatTime(failed.finished_at || failed.started_at);
+    if (previous) {
+      const stamp = previous.querySelector("span");
+      if (stamp.textContent !== time) stamp.textContent = time;
+      continue;
+    }
+    const row = element("div", "notice source-alert");
+    row.id = id;
+    const text = element("p");
+    const warning = element("strong", "", "Không lấy được số liệu từ " + source.name);
+    warning.setAttribute("role", "alert");
+    text.append(warning, element("span", "", time));
+    const logs = element("button", "", "Xem nhật ký");
+    logs.type = "button";
+    logs.setAttribute("aria-label", "Xem nhật ký lỗi " + source.name);
+    logs.addEventListener("click", () => showSourceErrors(key));
+    row.append(icon("warning"), text, logs);
+    get("source-alerts").append(row);
+  }
+  clearTimeout(state.recoveryTimer);
+  notice("source-recovery", recovered.length ? "Đã thu thập lại được số liệu từ " + recovered.join(", ") + "." : "");
+  if (recovered.length) state.recoveryTimer = setTimeout(() => notice("source-recovery"), 12_000);
+}
+
 function renderSummary(unavailable = false) {
   const cards = document.createDocumentFragment();
   for (const [key, source] of Object.entries(sources)) {
@@ -231,6 +285,7 @@ function loadSummary() {
       if (signal.aborted) return;
       state.summary = result;
       notice("summary-notice");
+      renderSourceAlerts(result);
       renderSummary();
     } catch (error) {
       if (signal.aborted) return;

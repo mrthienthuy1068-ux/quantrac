@@ -176,8 +176,11 @@ def collect(conn, now=None, run_id=None):
             k.casefold() in city_of.get(name, "").casefold() for k in VRAIN_PROVINCE_FILTER
         ):
             continue
+        raw = item.get("d")
+        if isinstance(raw, bool):
+            continue
         try:
-            counter = float(item.get("d"))
+            counter = float(raw)
         except (TypeError, ValueError):
             continue
         if not math.isfinite(counter) or counter < 0:

@@ -37,13 +37,15 @@ test("the native API reads all three groups without signing in when the data is 
   isolateVgtbSettings(t);
   const catalog = { items: [], total: 0 };
   const routes = new Map([
-    ["/api/v1/kttv/matrix", { time_headers: [], rows: [] }],
+    ["/api/v1/kttv/matrix", { time_headers: ["00:00"], rows: [
+      { station_id: "A", name: "Gauge A", values: { "00:00": 0 } },
+    ] }],
     ["/api/v1/reservoirs", catalog],
     ["/api/v1/reservoirs/observations/matrix", []],
     ["/api/v1/irrigation-reservoirs", catalog],
     ["/api/v1/irrigation-reservoirs/observations/matrix", []],
   ]);
-  async function readAll(authorization) {
+  async function readAll(changed, authorization) {
     const paths = [];
     async function fetchJson(url, options) {
       paths.push(url.pathname);
@@ -53,15 +55,36 @@ test("the native API reads all three groups without signing in when the data is 
       assert.equal(options.headers.Authorization, authorization);
       return Response.json(routes.get(url.pathname));
     }
-    assert.equal(await collect(ctx.conn, { fetchJson }), 0);
+    assert.equal(await collect(ctx.conn, { fetchJson }), changed);
     assert.deepEqual(paths, [...routes.keys()]);
   }
-  await readAll();
+  await readAll(1);
   process.env.VGTB_USERNAME = "test-account";
   process.env.VGTB_PASSWORD = "unused-password";
-  await readAll();
+  await readAll(0);
   process.env.VGTB_TOKEN = "test-token";
-  await readAll("Bearer test-token");
+  await readAll(0, "Bearer test-token");
+});
+
+test("the native API rejects missing measurements but an offline catalog is allowed", async (t) => {
+  const ctx = createTempContext();
+  t.after(() => ctx.cleanup());
+  isolateVgtbSettings(t);
+  const snapshot = JSON.parse(fs.readFileSync(path.join(fixtures, "native-api.json")));
+  for (const category of ["reservoir", "irrigation"]) {
+    snapshot[category].matrix = [];
+    snapshot[category].history = [];
+  }
+  snapshot.kttv.rows[0].values["08:00"] = null;
+  t.mock.method(require("../../node/collectors/vgtb-api"), "download", async () => snapshot);
+  await assert.rejects(collect(ctx.conn), /VGTB không trả về số đo hợp lệ/);
+  assert.equal(ctx.conn.get("SELECT COUNT(*) AS n FROM stations").n, 0);
+
+  snapshot.kttv.rows = [];
+  process.env.VGTB_CONFIG = path.join(ctx.tmpDir, "catalog.json");
+  fs.writeFileSync(process.env.VGTB_CONFIG, JSON.stringify(snapshot));
+  assert.equal(await collect(ctx.conn), 0);
+  assert.equal(ctx.conn.get("SELECT COUNT(*) AS n FROM stations").n, 3);
 });
 
 test("missing credentials, rejected tokens and other read errors do not trigger login", async (t) => {
@@ -224,6 +247,10 @@ test("HTTPS feed correction updates the same reading", async (t) => {
   payload.samples.irrigation[0].volume = 2.25;
   assert.equal(await collect(ctx.conn, opts), 1);
   assert.equal(await collect(ctx.conn, opts), 0);
+  payload.samples.irrigation[0].volume = null;
+  await assert.rejects(collect(ctx.conn, opts), /VGTB không trả về số đo hợp lệ/);
+  payload.samples.irrigation = [];
+  await assert.rejects(collect(ctx.conn, opts), /VGTB không trả về số đo hợp lệ/);
   assert.deepEqual(ctx.conn.all("SELECT value FROM readings"), [{ value: 2.25 }]);
 });
 

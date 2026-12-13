@@ -5,6 +5,7 @@ Mỗi hồ/trạm là một card <h5 class="card-title">TÊN</h5> + bảng số 
 Cột: MNH (mực nước hồ), LLV (lưu lượng về), LLCM (lưu lượng chạy máy),
      LLMT, LLXT (lưu lượng xả tràn), LLGS — đơn vị m3/s.
 """
+import math
 import re
 import time
 from datetime import datetime, timedelta
@@ -69,7 +70,8 @@ def _num(text):
     elif "," in t:                     # 554,8 -> 554.8
         t = t.replace(",", ".")
     try:
-        return float(t)
+        value = float(t)
+        return value if math.isfinite(value) else None
     except ValueError:
         return None
 
@@ -244,8 +246,8 @@ def collect(conn, now=None, run_id=None):
     for r in pump:
         seen.add(r["station"])
 
-    if not rows:
-        raise RuntimeError("Không bóc được số liệu nào từ HTML nguồn")
+    if not any(row["value"] is not None for row in rows):
+        raise RuntimeError("Nguồn Buôn Kuốp không trả về số đo hợp lệ")
 
     stations = [dict(source=SOURCE, station=s, lat=None, lng=None, city=None, address=None,
                      uuid=None, extra=BUONKUOP_URL, updated_at=collected) for s in sorted(seen)]
