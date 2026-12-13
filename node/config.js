@@ -86,8 +86,7 @@ const config = {
   },
 
   get VGTB_CONFIG() {
-    const hasCredentials = ["VGTB_USERNAME", "VGTB_PASSWORD", "VGTB_TOKEN"].some((key) => process.env[key]?.trim());
-    return process.env.VGTB_CONFIG ?? (hasCredentials ? "api" : "");
+    return process.env.VGTB_CONFIG ?? "api";
   },
 
   get WEB_HOST() {

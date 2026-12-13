@@ -2,6 +2,7 @@ import io
 import json
 from functools import partial
 from pathlib import Path
+from runpy import run_path
 from urllib.parse import parse_qs
 
 import httpx
@@ -17,11 +18,30 @@ FIXTURES = Path(__file__).parent / "fixtures" / "vgtb"
 DAY = {"from": "2026-12-07", "to": "2026-12-07"}
 
 
-def test_native_api_authentication_for_all_three_groups(db_conn, monkeypatch):
-    monkeypatch.setattr(config, "VGTB_CONFIG", "api")
-    monkeypatch.delenv("VGTB_TOKEN", raising=False)
-    monkeypatch.delenv("VGTB_USERNAME", raising=False)
-    monkeypatch.delenv("VGTB_PASSWORD", raising=False)
+@pytest.fixture
+def native_api(monkeypatch):
+    for key in ("VGTB_CONFIG", "VGTB_TOKEN", "VGTB_USERNAME", "VGTB_PASSWORD"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setattr(config, "VGTB_CONFIG", run_path(config.__file__)["VGTB_CONFIG"])
+
+
+def test_vgtb_enabled_by_default_and_explicitly_disabled_by_empty_setting(native_api, monkeypatch):
+    assert config.VGTB_CONFIG == "api"
+    monkeypatch.setenv("VGTB_CONFIG", "")
+    assert run_path(config.__file__)["VGTB_CONFIG"] == ""
+
+
+def set_credentials(monkeypatch, account, token):
+    if account:
+        monkeypatch.setenv("VGTB_USERNAME", "test-account")
+        monkeypatch.setenv("VGTB_PASSWORD", "unused-password")
+    if token:
+        monkeypatch.setenv("VGTB_TOKEN", token)
+
+
+@pytest.mark.parametrize(("account", "token"), [(False, None), (True, None), (True, "test-token")])
+def test_native_api_reads_all_three_groups_without_sign_in(db_conn, native_api, monkeypatch, account, token):
+    set_credentials(monkeypatch, account, token)
     catalog = {"items": [], "total": 0}
     routes = {
         "/api/v1/kttv/matrix": {"time_headers": [], "rows": []},
@@ -30,41 +50,44 @@ def test_native_api_authentication_for_all_three_groups(db_conn, monkeypatch):
         "/api/v1/irrigation-reservoirs": catalog,
         "/api/v1/irrigation-reservoirs/observations/matrix": [],
     }
-    requests = []
 
     def respond(request):
-        requests.append(request.url.path)
+        assert request.method == "GET"
         assert request.url.host == "vgtb.thientaivietnam.com"
-        if request.headers.get("Authorization") == "Bearer expired-test-token":
-            return httpx.Response(401)
-        assert request.headers.get("Authorization") == "Bearer test-token"
+        assert request.headers.get("Authorization") == ("Bearer " + token if token else None)
         return httpx.Response(200, json=routes.pop(request.url.path))
 
     monkeypatch.setattr(httpx, "Client", partial(httpx.Client, transport=httpx.MockTransport(respond)))
-    with pytest.raises(ValueError, match="VGTB_TOKEN"):
-        vgtb.collect(db_conn)
-    assert requests == []
-    monkeypatch.setenv("VGTB_USERNAME", "test-account")
-    monkeypatch.setenv("VGTB_PASSWORD", "unused-password")
-    monkeypatch.setenv("VGTB_TOKEN", "expired-test-token")
-    with pytest.raises(ValueError, match="HTTP 401"):
-        vgtb.collect(db_conn)
-    assert requests == ["/api/v1/kttv/matrix"]
-    monkeypatch.setenv("VGTB_TOKEN", "test-token")
     assert vgtb.collect(db_conn) == 0
     assert not routes
 
 
-def test_native_api_logs_in_once_per_collection(db_conn, monkeypatch):
-    monkeypatch.setattr(config, "VGTB_CONFIG", "api")
-    monkeypatch.delenv("VGTB_TOKEN", raising=False)
+@pytest.mark.parametrize(("status", "account", "token"), [
+    (401, False, None), (401, True, "expired-test-token"),
+    (403, True, None), (503, True, None), (307, True, None),
+])
+def test_read_errors_do_not_trigger_sign_in(db_conn, native_api, monkeypatch, status, account, token):
+    set_credentials(monkeypatch, account, token)
+    calls = []
+
+    def respond(request):
+        calls.append(request.method)
+        return httpx.Response(status, headers={"location": "https://example.invalid/"})
+
+    monkeypatch.setattr(httpx, "Client", partial(httpx.Client, transport=httpx.MockTransport(respond)))
+    with pytest.raises(ValueError, match=f"HTTP {status}"):
+        vgtb.collect(db_conn)
+    assert calls == ["GET"]
+
+
+def test_native_api_retries_the_challenged_get_and_reuses_the_token(db_conn, native_api, monkeypatch):
     monkeypatch.setenv("VGTB_USERNAME", "test+viewer")
     monkeypatch.setenv("VGTB_PASSWORD", " demo&pass=+ ")
     calls = []
 
     def respond(request):
         route = request.url.path
-        calls.append((request.method, route))
+        calls.append((request.method, request.url))
         assert request.url.host == "vgtb.thientaivietnam.com"
         if request.method == "POST":
             assert route == "/api/v1/login/access-token"
@@ -75,6 +98,9 @@ def test_native_api_logs_in_once_per_collection(db_conn, monkeypatch):
             }
             return httpx.Response(200, json={"access_token": "session-test-token"})
         assert request.method == "GET" and not request.content
+        if len(calls) == 1:
+            assert "Authorization" not in request.headers
+            return httpx.Response(401)
         assert request.headers["Authorization"] == "Bearer session-test-token"
         if route.endswith("/kttv/matrix"):
             return httpx.Response(200, json={"time_headers": ["00:00"], "rows": [
@@ -84,30 +110,34 @@ def test_native_api_logs_in_once_per_collection(db_conn, monkeypatch):
 
     monkeypatch.setattr(httpx, "Client", partial(httpx.Client, transport=httpx.MockTransport(respond)))
     assert vgtb.collect(db_conn) == 1
-    assert [method for method, _ in calls] == ["POST"] + ["GET"] * 5
+    assert [method for method, _ in calls] == ["GET", "POST"] + ["GET"] * 5
+    assert calls[0] == calls[2]
     assert db_conn.execute("SELECT value FROM readings").fetchone()[0] == 1.5
 
 
-@pytest.mark.parametrize(("status", "body", "message"), [
-    (403, {"detail": "private response"}, "HTTP 403"),
-    (307, {}, "HTTP 307"),
-    (200, {"access_token": "invalid\ntoken"}, "token hợp lệ"),
+@pytest.mark.parametrize(("status", "body", "message", "methods"), [
+    (403, {"detail": "private response"}, "HTTP 403", ["GET", "POST"]),
+    (307, {}, "HTTP 307", ["GET", "POST"]),
+    (200, {"access_token": "invalid\ntoken"}, "token hợp lệ", ["GET", "POST"]),
+    (200, {"access_token": "rejected-token"}, "HTTP 401", ["GET", "POST", "GET"]),
 ])
-def test_failed_login_stops_before_reading_data(db_conn, monkeypatch, status, body, message):
-    monkeypatch.setattr(config, "VGTB_CONFIG", "api")
-    monkeypatch.delenv("VGTB_TOKEN", raising=False)
+def test_failed_authentication_stops_collection(db_conn, native_api, monkeypatch, status, body, message, methods):
     monkeypatch.setenv("VGTB_USERNAME", "test-account")
     monkeypatch.setenv("VGTB_PASSWORD", "private test password")
     requests = []
 
     def respond(request):
-        requests.append((request.method, str(request.url)))
+        requests.append(request.method)
+        assert len(requests) <= len(methods)
+        if request.method == "GET":
+            return httpx.Response(401)
+        assert str(request.url) == "https://vgtb.thientaivietnam.com/api/v1/login/access-token"
         return httpx.Response(status, json=body, headers={"location": "https://example.invalid/"})
 
     monkeypatch.setattr(httpx, "Client", partial(httpx.Client, transport=httpx.MockTransport(respond)))
     with pytest.raises(ValueError, match=message) as error:
         vgtb.collect(db_conn)
-    assert requests == [("POST", "https://vgtb.thientaivietnam.com/api/v1/login/access-token")]
+    assert requests == methods
     assert "private" not in str(error.value)
     assert db_conn.execute("SELECT COUNT(*) FROM stations").fetchone()[0] == 0
 

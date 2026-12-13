@@ -1,4 +1,4 @@
-"""Published monitoring views used by the signed-in Vu Gia – Thu Bồn site."""
+"""Read the Vu Gia – Thu Bồn monitoring API."""
 import json
 import math
 import os
@@ -17,18 +17,14 @@ BASE_URL = httpx.URL(API["base"])
 FORMAT = "vgtb-api-v1"
 
 
-def _json_headers(url):
+def request_headers(url, *, bearer=False):
     if url.scheme != "https" or not url.host or url.userinfo:
         raise ValueError("URL VGTB cần dùng HTTPS và không chứa thông tin đăng nhập")
-    return {"Accept": "application/json"}
-
-
-def request_headers(url, *, bearer=False):
-    headers = _json_headers(url)
-    if url.netloc == BASE_URL.netloc or bearer:
-        token = os.environ.get("VGTB_TOKEN", "").strip()
-        if not token:
-            raise ValueError("Thiếu VGTB_TOKEN để đọc API VGTB")
+    headers = {"Accept": "application/json"}
+    token = os.environ.get("VGTB_TOKEN", "").strip()
+    if bearer and not token:
+        raise ValueError("Thiếu VGTB_TOKEN cho nguồn đã cấu hình")
+    if token and (url.netloc == BASE_URL.netloc or bearer):
         headers["Authorization"] = "Bearer " + token
     return headers
 
@@ -40,7 +36,7 @@ def _login(client):
     username = os.environ.get("VGTB_USERNAME", "").strip()
     password = os.environ.get("VGTB_PASSWORD")
     if not username or not password:
-        raise ValueError("Cần cả VGTB_USERNAME và VGTB_PASSWORD để đăng nhập, hoặc đặt VGTB_TOKEN")
+        raise ValueError("VGTB yêu cầu xác thực (HTTP 401). Đặt VGTB_USERNAME và VGTB_PASSWORD hoặc VGTB_TOKEN.")
     try:
         response = client.post(login_url, data={"grant_type": "password", "username": username, "password": password})
     except httpx.RequestError:
@@ -60,13 +56,13 @@ def _login(client):
 
 def download(conn, timestamp):
     day = now_local().date().isoformat()
-    with httpx.Client(base_url=BASE_URL, timeout=30, follow_redirects=False, headers=_json_headers(BASE_URL)) as client:
-        token = os.environ.get("VGTB_TOKEN", "").strip() or _login(client)
-        client.headers["Authorization"] = "Bearer " + token
-
+    with httpx.Client(base_url=BASE_URL, timeout=30, follow_redirects=False, headers=request_headers(BASE_URL)) as client:
         def read(path, params=None):
             try:
                 response = client.get(path, params=params)
+                if response.status_code == 401 and "Authorization" not in client.headers:
+                    client.headers["Authorization"] = "Bearer " + _login(client)
+                    response = client.get(path, params=params)
             except httpx.RequestError:
                 raise ValueError("Không kết nối được API VGTB") from None
             if response.status_code != 200:

@@ -13,7 +13,7 @@ Bạn chỉ cần cài **một trong hai** môi trường tùy hạ tầng đang
 
 ### 1. Giải nén và cài gói Python
 
-Cần Python 3.11 trở lên, `venv`, chứng chỉ CA và dữ liệu múi giờ (`tzdata`). Trên Debian/Ubuntu có thể cài các gói `python3`, `python3-venv`, `ca-certificates`, `tzdata` nếu còn thiếu. Server cần truy cập được `data.vrain.vn` (443) và `buonkuop.vn` (2016).
+Cần Python 3.11 trở lên, `venv`, chứng chỉ CA và dữ liệu múi giờ (`tzdata`). Trên Debian/Ubuntu có thể cài các gói `python3`, `python3-venv`, `ca-certificates`, `tzdata` nếu còn thiếu. Server cần truy cập được `data.vrain.vn` (443), `buonkuop.vn` (2016) và `vgtb.thientaivietnam.com` (443).
 
 ```bash
 git clone <url-repo> ~/quantrac
@@ -90,8 +90,9 @@ Bản Node.js giữ nguyên toàn bộ chức năng, API, quy tắc tính mưa v
 | `SERVER_PORT` / `PORT` | `8088` | Cổng HTTP (do BotKeep Cloud tự cấp) |
 | `QUANTRAC_USER` | *(trống)* | Tên đăng nhập HTTP Basic Auth (nên đặt cùng `QUANTRAC_PASS` khi mở công khai) |
 | `QUANTRAC_PASS` | *(trống)* | Mật khẩu HTTP Basic Auth |
-| `VGTB_USERNAME` | *(trống)* | Tên đăng nhập đang dùng trên trang Vu Gia – Thu Bồn |
-| `VGTB_PASSWORD` | *(trống)* | Mật khẩu của tài khoản VGTB |
+| `VGTB_CONFIG` | `api` | Đọc trực tiếp từ VGTB. Đặt chuỗi rỗng để tắt hoặc nhập đường dẫn tệp JSON |
+| `VGTB_USERNAME` / `VGTB_PASSWORD` | *(trống)* | Tài khoản dự phòng khi API dữ liệu yêu cầu đăng nhập (HTTP 401) |
+| `VGTB_TOKEN` | *(trống)* | Bearer token tùy chọn, được gửi từ yêu cầu đầu tiên nếu đã đặt |
 | `VRAIN_PROVINCE_FILTER` | *(trống)* | Lọc tỉnh Vrain, phân cách bằng dấu phẩy (ví dụ `Đắk Lắk,Đắk Nông`) |
 | `QUANTRAC_DATA` | `./data` | Thư mục lưu `quantrac.db`, `excel/` và `exports/` |
 | `QUANTRAC_SCHEDULER` | `true` | Bật/tắt lịch cron tự động trong tiến trình (`true`/`false`) |
@@ -122,11 +123,11 @@ node node/export-daily.js 2026-12-06
 
 ## Nguồn Vu Gia – Thu Bồn (VGTB)
 
-Trên BotKeep với Node.js 22 hoặc 24, mở ứng dụng **quantrac → Environment** và thêm hai secret. Điền tên đăng nhập trang VGTB vào `VGTB_USERNAME` và mật khẩu vào `VGTB_PASSWORD`. Bấm **Save** rồi **Restart**. Ứng dụng tự đọc tệp `.env` ở thư mục chứa `package.json`. Khi đến lịch, mở **Nhật ký thu thập** và chọn nguồn **Vu Gia – Thu Bồn** để xem kết quả.
+Python và Node.js mặc định gọi trực tiếp API dữ liệu KTTV, hồ chứa và hồ thủy lợi. Các truy vấn bên dưới hiện cho phép đọc khi chưa đăng nhập. Trên BotKeep, cập nhật ứng dụng từ nhánh `main`, bấm **Restart**, rồi xem **Nhật ký thu thập → Vu Gia – Thu Bồn** sau lượt chạy tiếp theo. Lịch mặc định chạy ở phút 05 mỗi giờ.
 
-Khi dùng tài khoản, cả Python và Node.js đăng nhập một lần ở đầu mỗi lượt qua `POST /api/v1/login/access-token`, rồi dùng mã truy cập được trả về để đọc ba nhóm quan trắc. Mã này chỉ nằm trong bộ nhớ của lượt thu thập. Để chạy ngay một lượt, dùng `python -m app.collect --source vgtb` hoặc `npm run collect -- --source vgtb`. [Tài liệu API VGTB](https://vgtb.thientaivietnam.com/openapi.json)
+Nếu giao diện VGTB hoặc dịch vụ đăng nhập gặp lỗi, ứng dụng vẫn lấy được các số liệu mà API cho phép đọc trực tiếp. Giao diện và API dùng chung tên miền. Khi cả tên miền hoặc API dữ liệu bị gián đoạn, ứng dụng ghi lỗi vào nhật ký và thử lại theo lịch. Số liệu đã lưu trong SQLite vẫn có thể tra cứu và xuất Excel.
 
-Địa chỉ gốc là `https://vgtb.thientaivietnam.com/api/v1/`. Các truy vấn đã được đối chiếu với ba màn hình của VGTB.
+Để chạy ngay một lượt, dùng `python -m app.collect --source vgtb` hoặc `npm run collect -- --source vgtb`. Địa chỉ gốc là `https://vgtb.thientaivietnam.com/api/v1/`. [Tài liệu API VGTB](https://vgtb.thientaivietnam.com/openapi.json)
 
 | Dữ liệu | Đường dẫn GET | Nội dung |
 | --- | --- | --- |
@@ -137,11 +138,12 @@ Khi dùng tài khoản, cả Python và Node.js đăng nhập một lần ở đ
 
 Ứng dụng lấy ma trận KTTV từng ngày và mẫu mới nhất của các hồ. Với hồ có số liệu ngày hiện tại, lần đầu hoặc khi thiếu hơn một giờ, ứng dụng đọc thêm chuỗi của ngày đó. Hồ chỉ có mẫu cũ vẫn giữ nguyên thời điểm gốc. Bảng số liệu dùng các trường thực đo và giữ giá trị thiếu. Các cột dự kiến 12 giờ, các ô KTTV có dấu sao và mốc tương lai được loại khỏi số đo. Mở **Danh mục trạm và hồ Vu Gia – Thu Bồn** để xem cả các hồ chưa có mẫu, lọc theo khu vực và tra ngưỡng mực nước nguồn công bố.
 
-### Cấu hình tệp hoặc nguồn đọc riêng
+### Xác thực và nhập dữ liệu từ tệp
 
-Trên BotKeep, đặt biến môi trường trong cấu hình ứng dụng. Với systemd, đặt biến trong `~/quantrac/web.env`.
+Trên BotKeep, đặt biến trong **Environment** của ứng dụng. Với systemd, đặt biến trong `~/quantrac/web.env`.
 
-- `VGTB_CONFIG=api` chọn đồng bộ trực tiếp. Đây là chế độ mặc định khi cấu hình tài khoản VGTB. Nếu đã có Bearer token, có thể đặt `VGTB_TOKEN`. Ứng dụng ưu tiên token này khi được điền. Khi đăng nhập lỗi hoặc VGTB từ chối quyền đọc, lượt thu thập dừng và ghi trạng thái vào nhật ký.
+- Trong chế độ mặc định `VGTB_CONFIG=api`, nếu API trả về HTTP 401 khi đọc chưa xác thực và đã có `VGTB_USERNAME` cùng `VGTB_PASSWORD`, ứng dụng gọi API đăng nhập một lần rồi thử lại đúng truy vấn đó. Ứng dụng dùng mã truy cập vừa nhận cho phần còn lại của lượt thu thập.
+- Nếu có `VGTB_TOKEN`, ứng dụng dùng mã này ngay từ đầu. Khi VGTB từ chối mã hoặc trả về HTTP 403, lượt thu thập dừng và ghi lỗi vào nhật ký.
 - Để nhập ngoại tuyến, đặt `VGTB_CONFIG` thành đường dẫn đến bản chụp JSON dạng `vgtb-api-v1` hoặc tệp ánh xạ dùng trường `file`. Nhập từ tệp chỉ cần quyền đọc tệp.
 - Đặt `VGTB_CONFIG` thành chuỗi rỗng để tắt lịch thu thập VGTB.
 
@@ -173,7 +175,7 @@ Ví dụ sau minh họa cách ánh xạ **một tệp xuất của người vậ
 - **Nhật ký thu thập:** lọc nguồn và kết quả, xem thời điểm bắt đầu/kết thúc, số dòng thay đổi và thông báo. Đây là nhật ký tác vụ thu thập; nút **Làm mới** chỉ tải lại dữ liệu đã lưu.
 - **Tự cập nhật** làm mới dữ liệu đang xem và trạng thái mỗi 60 giây; có thể tắt. Tab bị ẩn sẽ ngừng gửi yêu cầu tự động.
 
-Trang hiển thị trạng thái riêng cho từng nguồn. VGTB hiển thị **Chưa cấu hình** khi chưa có cấu hình, dữ liệu hoặc lượt thu thập. Số đo gần nhất quá 120 phút hoặc lượt chạy treo quá 15 phút được đánh dấu trễ. Tổng dòng và tổng trạm là thống kê toàn bộ dữ liệu lưu trữ. Xem trạng thái nguồn tại `/api/summary`.
+Trang hiển thị trạng thái riêng cho từng nguồn. VGTB hiển thị **Chưa cấu hình** khi đặt `VGTB_CONFIG` thành chuỗi rỗng và chưa có dữ liệu hay lịch sử thu thập. Số đo gần nhất quá 120 phút hoặc lượt chạy treo quá 15 phút được đánh dấu trễ. Tổng dòng và tổng trạm là thống kê toàn bộ dữ liệu lưu trữ. Xem trạng thái nguồn tại `/api/summary`.
 
 ## Dữ liệu và Excel
 

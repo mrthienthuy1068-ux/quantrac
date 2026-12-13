@@ -65,7 +65,7 @@ def _value(raw):
 
 def collect(conn, run_id=None):
     if not config.VGTB_CONFIG:
-        raise ValueError("Đặt VGTB_USERNAME và VGTB_PASSWORD để đăng nhập VGTB, hoặc dùng VGTB_TOKEN hay tệp VGTB_CONFIG")
+        raise ValueError("Đang tắt nguồn VGTB. Đặt VGTB_CONFIG=api để thu thập trực tiếp.")
     if config.VGTB_CONFIG == "api":
         return vgtb_api.import_snapshot(conn, vgtb_api.download(conn, _timestamp), run_id, _timestamp)
     path = Path(config.VGTB_CONFIG)

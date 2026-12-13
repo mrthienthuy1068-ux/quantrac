@@ -23,10 +23,17 @@ function isolateVgtbSettings(t) {
   }
 }
 
-test("native API authenticates requests for all three groups", async (t) => {
+test("VGTB is enabled by default and an explicit empty setting disables it", (t) => {
+  isolateVgtbSettings(t);
+  const config = require("../../node/config");
+  assert.equal(config.VGTB_CONFIG, "api");
+  process.env.VGTB_CONFIG = "";
+  assert.equal(config.VGTB_CONFIG, "");
+});
+
+test("the native API reads all three groups without signing in when the data is available", async (t) => {
   const ctx = createTempContext();
   t.after(() => ctx.cleanup());
-  t.mock.method(require("../../node/config"), "VGTB_CONFIG", () => "api", { getter: true });
   isolateVgtbSettings(t);
   const catalog = { items: [], total: 0 };
   const routes = new Map([
@@ -36,39 +43,58 @@ test("native API authenticates requests for all three groups", async (t) => {
     ["/api/v1/irrigation-reservoirs", catalog],
     ["/api/v1/irrigation-reservoirs/observations/matrix", []],
   ]);
-  const requests = [];
-  async function fetchJson(url, options) {
-    requests.push(url.pathname);
-    assert.equal(url.origin, "https://vgtb.thientaivietnam.com");
-    assert.equal(options.redirect, "manual");
-    if (options.headers.Authorization === "Bearer expired-test-token") return new Response(null, { status: 401 });
-    assert.equal(options.headers.Authorization, "Bearer test-token");
-    const payload = routes.get(url.pathname);
-    assert.ok(routes.delete(url.pathname));
-    return Response.json(payload);
+  async function readAll(authorization) {
+    const paths = [];
+    async function fetchJson(url, options) {
+      paths.push(url.pathname);
+      assert.equal(url.origin, "https://vgtb.thientaivietnam.com");
+      assert.equal(options.method ?? "GET", "GET");
+      assert.equal(options.redirect, "manual");
+      assert.equal(options.headers.Authorization, authorization);
+      return Response.json(routes.get(url.pathname));
+    }
+    assert.equal(await collect(ctx.conn, { fetchJson }), 0);
+    assert.deepEqual(paths, [...routes.keys()]);
   }
-  await assert.rejects(collect(ctx.conn, { fetchJson }), /VGTB_TOKEN/);
-  assert.deepEqual(requests, []);
+  await readAll();
   process.env.VGTB_USERNAME = "test-account";
   process.env.VGTB_PASSWORD = "unused-password";
-  process.env.VGTB_TOKEN = "expired-test-token";
-  await assert.rejects(collect(ctx.conn, { fetchJson }), /HTTP 401/);
-  assert.deepEqual(requests, ["/api/v1/kttv/matrix"]);
+  await readAll();
   process.env.VGTB_TOKEN = "test-token";
-  assert.equal(await collect(ctx.conn, { fetchJson }), 0);
-  assert.equal(routes.size, 0);
+  await readAll("Bearer test-token");
 });
 
-test("the account enables VGTB and signs in once before reading all three groups", async (t) => {
+test("missing credentials, rejected tokens and other read errors do not trigger login", async (t) => {
+  const ctx = createTempContext();
+  t.after(() => ctx.cleanup());
+  isolateVgtbSettings(t);
+  async function checkFailure(status) {
+    const methods = [];
+    const fetchJson = async (url, options) => {
+      methods.push(options.method ?? "GET");
+      return new Response(null, { status, headers: { Location: "https://example.invalid/" } });
+    };
+    await assert.rejects(collect(ctx.conn, { fetchJson }), new RegExp("HTTP " + status));
+    assert.deepEqual(methods, ["GET"]);
+  }
+  await checkFailure(401);
+  process.env.VGTB_USERNAME = "test-account";
+  process.env.VGTB_PASSWORD = "unused-password";
+  for (const status of [403, 503, 307]) await checkFailure(status);
+  process.env.VGTB_TOKEN = "expired-test-token";
+  await checkFailure(401);
+});
+
+test("the native API retries the challenged GET and reuses the token", async (t) => {
   const ctx = createTempContext();
   t.after(() => ctx.cleanup());
   isolateVgtbSettings(t);
   process.env.VGTB_USERNAME = "test+viewer";
   process.env.VGTB_PASSWORD = " demo&pass=+ ";
-  const methods = [];
+  const requests = [];
   async function fetchJson(url, options) {
     const request = new Request(url, options);
-    methods.push(request.method);
+    requests.push(request);
     assert.equal(url.origin, "https://vgtb.thientaivietnam.com");
     assert.equal(request.redirect, "manual");
     if (request.method === "POST") {
@@ -81,33 +107,42 @@ test("the account enables VGTB and signs in once before reading all three groups
       });
       return Response.json({ access_token: "session-test-token" });
     }
-    assert.equal(request.headers.get("Authorization"), "Bearer session-test-token");
     assert.equal(request.body, null);
+    if (requests.length === 1) {
+      assert.equal(request.headers.get("Authorization"), null);
+      return new Response(null, { status: 401 });
+    }
+    assert.equal(request.headers.get("Authorization"), "Bearer session-test-token");
     if (url.pathname.endsWith("/kttv/matrix")) {
       return Response.json({ time_headers: ["00:00"], rows: [{ station_id: "A", name: "Gauge A", values: { "00:00": 1.5 } }] });
     }
     return Response.json(url.pathname.endsWith("/observations/matrix") ? [] : { total: 0, items: [] });
   }
   assert.equal(await collect(ctx.conn, { fetchJson }), 1);
-  assert.deepEqual(methods, ["POST", "GET", "GET", "GET", "GET", "GET"]);
+  assert.deepEqual(requests.map((r) => r.method), ["GET", "POST", "GET", "GET", "GET", "GET", "GET"]);
+  assert.equal(requests[0].url, requests[2].url);
   assert.equal(ctx.conn.get("SELECT value FROM readings").value, 1.5);
 });
 
-test("rejected, redirected or malformed sign-in stops collection without exposing credentials", async (t) => {
+test("failed authentication stops collection without repeated login or exposing credentials", async (t) => {
   const ctx = createTempContext();
   t.after(() => ctx.cleanup());
   isolateVgtbSettings(t);
   process.env.VGTB_USERNAME = "test-account";
   process.env.VGTB_PASSWORD = "private test password";
-  for (const [status, body, message] of [
-    [403, { detail: "private response" }, /HTTP 403/],
-    [307, {}, /HTTP 307/],
-    [200, { access_token: "invalid\ntoken" }, /token hợp lệ/],
+  for (const [status, body, message, methods] of [
+    [403, { detail: "private response" }, /HTTP 403/, ["GET", "POST"]],
+    [307, {}, /HTTP 307/, ["GET", "POST"]],
+    [200, { access_token: "invalid\ntoken" }, /token hợp lệ/, ["GET", "POST"]],
+    [200, { access_token: "rejected-token" }, /HTTP 401/, ["GET", "POST", "GET"]],
   ]) {
     const requests = [];
     const fetchJson = async (url, options) => {
-      requests.push([options.method, url.href]);
+      requests.push(options.method ?? "GET");
+      assert.ok(requests.length <= methods.length);
       assert.equal(options.redirect, "manual");
+      if (options.method !== "POST") return new Response(null, { status: 401 });
+      assert.equal(url.href, "https://vgtb.thientaivietnam.com/api/v1/login/access-token");
       return Response.json(body, { status, headers: { Location: "https://example.invalid/" } });
     };
     await assert.rejects(collect(ctx.conn, { fetchJson }), (error) => {
@@ -115,7 +150,7 @@ test("rejected, redirected or malformed sign-in stops collection without exposin
       assert.doesNotMatch(error.message, /private/);
       return true;
     });
-    assert.deepEqual(requests, [["POST", "https://vgtb.thientaivietnam.com/api/v1/login/access-token"]]);
+    assert.deepEqual(requests, methods);
   }
   assert.equal(ctx.conn.get("SELECT COUNT(*) AS n FROM stations").n, 0);
 });

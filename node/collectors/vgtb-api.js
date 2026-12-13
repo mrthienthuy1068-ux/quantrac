@@ -10,18 +10,14 @@ const appDir = path.resolve(__dirname, "../../app");
 const baseUrl = new URL(api.base);
 const format = "vgtb-api-v1";
 
-function jsonHeaders(url) {
+function requestHeaders(url, bearer = false) {
   if (url.protocol !== "https:" || url.username || url.password) {
     throw new Error("URL VGTB cần dùng HTTPS và không chứa thông tin đăng nhập");
   }
-  return { Accept: "application/json" };
-}
-
-function requestHeaders(url, bearer = false) {
-  const headers = jsonHeaders(url);
-  if (url.origin === baseUrl.origin || bearer) {
-    const token = process.env.VGTB_TOKEN?.trim();
-    if (!token) throw new Error("Thiếu VGTB_TOKEN để đọc API VGTB");
+  const headers = { Accept: "application/json" };
+  const token = process.env.VGTB_TOKEN?.trim();
+  if (bearer && !token) throw new Error("Thiếu VGTB_TOKEN cho nguồn đã cấu hình");
+  if (token && (url.origin === baseUrl.origin || bearer)) {
     headers.Authorization = "Bearer " + token;
   }
   return headers;
@@ -35,7 +31,7 @@ async function login(fetchJson) {
   const username = process.env.VGTB_USERNAME?.trim();
   const password = process.env.VGTB_PASSWORD;
   if (!username || !password) {
-    throw new Error("Cần cả VGTB_USERNAME và VGTB_PASSWORD để đăng nhập, hoặc đặt VGTB_TOKEN");
+    throw new Error("VGTB yêu cầu xác thực (HTTP 401). Đặt VGTB_USERNAME và VGTB_PASSWORD hoặc VGTB_TOKEN.");
   }
   let response;
   try {
@@ -65,13 +61,17 @@ async function login(fetchJson) {
 }
 
 async function download(conn, timestamp, fetchJson = fetch, day = todayLocal()) {
-  const headers = jsonHeaders(baseUrl);
-  const token = process.env.VGTB_TOKEN?.trim() || await login(fetchJson);
-  headers.Authorization = "Bearer " + token;
+  let headers = requestHeaders(baseUrl);
   async function read(route, params = {}) {
     const url = new URL(route, baseUrl);
     url.search = new URLSearchParams(params).toString();
-    const res = await fetchJson(url, { headers, redirect: "manual", signal: AbortSignal.timeout(30_000) });
+    const get = () => fetchJson(url, { headers, redirect: "manual", signal: AbortSignal.timeout(30_000) });
+    let res = await get();
+    if (res.status === 401 && !headers.Authorization) {
+      await res.body?.cancel();
+      headers = { ...headers, Authorization: "Bearer " + await login(fetchJson) };
+      res = await get();
+    }
     if (res.status !== 200) throw new Error("VGTB " + route + " trả về HTTP " + res.status);
     return res.json();
   }
