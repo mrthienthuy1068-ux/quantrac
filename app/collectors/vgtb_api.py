@@ -2,6 +2,7 @@
 import json
 import math
 import os
+import re
 from pathlib import Path
 from urllib.parse import quote
 
@@ -16,10 +17,14 @@ BASE_URL = httpx.URL(API["base"])
 FORMAT = "vgtb-api-v1"
 
 
-def request_headers(url, *, bearer=False):
+def _json_headers(url):
     if url.scheme != "https" or not url.host or url.userinfo:
         raise ValueError("URL VGTB cần dùng HTTPS và không chứa thông tin đăng nhập")
-    headers = {"Accept": "application/json"}
+    return {"Accept": "application/json"}
+
+
+def request_headers(url, *, bearer=False):
+    headers = _json_headers(url)
     if url.netloc == BASE_URL.netloc or bearer:
         token = os.environ.get("VGTB_TOKEN", "").strip()
         if not token:
@@ -28,10 +33,37 @@ def request_headers(url, *, bearer=False):
     return headers
 
 
+def _login(client):
+    login_url = BASE_URL.join(API["login"])
+    if login_url.scheme != BASE_URL.scheme or login_url.netloc != BASE_URL.netloc or login_url.userinfo:
+        raise ValueError("Địa chỉ đăng nhập phải thuộc máy chủ VGTB")
+    username = os.environ.get("VGTB_USERNAME", "").strip()
+    password = os.environ.get("VGTB_PASSWORD")
+    if not username or not password:
+        raise ValueError("Cần cả VGTB_USERNAME và VGTB_PASSWORD để đăng nhập, hoặc đặt VGTB_TOKEN")
+    try:
+        response = client.post(login_url, data={"grant_type": "password", "username": username, "password": password})
+    except httpx.RequestError:
+        raise ValueError("Không kết nối được máy chủ đăng nhập VGTB") from None
+    if response.status_code != 200:
+        raise ValueError(f"Đăng nhập VGTB trả về HTTP {response.status_code}")
+    try:
+        payload = response.json()
+    except ValueError:
+        raise ValueError("Phản hồi đăng nhập VGTB không phải JSON") from None
+    token = payload.get("access_token") if isinstance(payload, dict) else None
+    if (not isinstance(token, str) or not re.fullmatch(r"[!-~]+", token)
+            or str(payload.get("token_type", "bearer")).lower() != "bearer"):
+        raise ValueError("Phản hồi đăng nhập VGTB thiếu Bearer token hợp lệ")
+    return token
+
+
 def download(conn, timestamp):
-    headers = request_headers(BASE_URL)
     day = now_local().date().isoformat()
-    with httpx.Client(base_url=BASE_URL, timeout=30, follow_redirects=False, headers=headers) as client:
+    with httpx.Client(base_url=BASE_URL, timeout=30, follow_redirects=False, headers=_json_headers(BASE_URL)) as client:
+        token = os.environ.get("VGTB_TOKEN", "").strip() or _login(client)
+        client.headers["Authorization"] = "Bearer " + token
+
         def read(path, params=None):
             try:
                 response = client.get(path, params=params)

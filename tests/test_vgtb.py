@@ -2,6 +2,7 @@ import io
 import json
 from functools import partial
 from pathlib import Path
+from urllib.parse import parse_qs
 
 import httpx
 import pytest
@@ -19,6 +20,8 @@ DAY = {"from": "2026-12-07", "to": "2026-12-07"}
 def test_native_api_authentication_for_all_three_groups(db_conn, monkeypatch):
     monkeypatch.setattr(config, "VGTB_CONFIG", "api")
     monkeypatch.delenv("VGTB_TOKEN", raising=False)
+    monkeypatch.delenv("VGTB_USERNAME", raising=False)
+    monkeypatch.delenv("VGTB_PASSWORD", raising=False)
     catalog = {"items": [], "total": 0}
     routes = {
         "/api/v1/kttv/matrix": {"time_headers": [], "rows": []},
@@ -41,6 +44,8 @@ def test_native_api_authentication_for_all_three_groups(db_conn, monkeypatch):
     with pytest.raises(ValueError, match="VGTB_TOKEN"):
         vgtb.collect(db_conn)
     assert requests == []
+    monkeypatch.setenv("VGTB_USERNAME", "test-account")
+    monkeypatch.setenv("VGTB_PASSWORD", "unused-password")
     monkeypatch.setenv("VGTB_TOKEN", "expired-test-token")
     with pytest.raises(ValueError, match="HTTP 401"):
         vgtb.collect(db_conn)
@@ -48,6 +53,63 @@ def test_native_api_authentication_for_all_three_groups(db_conn, monkeypatch):
     monkeypatch.setenv("VGTB_TOKEN", "test-token")
     assert vgtb.collect(db_conn) == 0
     assert not routes
+
+
+def test_native_api_logs_in_once_per_collection(db_conn, monkeypatch):
+    monkeypatch.setattr(config, "VGTB_CONFIG", "api")
+    monkeypatch.delenv("VGTB_TOKEN", raising=False)
+    monkeypatch.setenv("VGTB_USERNAME", "test+viewer")
+    monkeypatch.setenv("VGTB_PASSWORD", " demo&pass=+ ")
+    calls = []
+
+    def respond(request):
+        route = request.url.path
+        calls.append((request.method, route))
+        assert request.url.host == "vgtb.thientaivietnam.com"
+        if request.method == "POST":
+            assert route == "/api/v1/login/access-token"
+            assert "Authorization" not in request.headers and not request.url.query
+            assert request.headers["content-type"] == "application/x-www-form-urlencoded"
+            assert parse_qs(request.content.decode()) == {
+                "username": ["test+viewer"], "password": [" demo&pass=+ "], "grant_type": ["password"],
+            }
+            return httpx.Response(200, json={"access_token": "session-test-token"})
+        assert request.method == "GET" and not request.content
+        assert request.headers["Authorization"] == "Bearer session-test-token"
+        if route.endswith("/kttv/matrix"):
+            return httpx.Response(200, json={"time_headers": ["00:00"], "rows": [
+                {"station_id": "A", "name": "Gauge A", "values": {"00:00": 1.5}}]})
+        payload = [] if route.endswith("/observations/matrix") else {"total": 0, "items": []}
+        return httpx.Response(200, json=payload)
+
+    monkeypatch.setattr(httpx, "Client", partial(httpx.Client, transport=httpx.MockTransport(respond)))
+    assert vgtb.collect(db_conn) == 1
+    assert [method for method, _ in calls] == ["POST"] + ["GET"] * 5
+    assert db_conn.execute("SELECT value FROM readings").fetchone()[0] == 1.5
+
+
+@pytest.mark.parametrize(("status", "body", "message"), [
+    (403, {"detail": "private response"}, "HTTP 403"),
+    (307, {}, "HTTP 307"),
+    (200, {"access_token": "invalid\ntoken"}, "token hợp lệ"),
+])
+def test_failed_login_stops_before_reading_data(db_conn, monkeypatch, status, body, message):
+    monkeypatch.setattr(config, "VGTB_CONFIG", "api")
+    monkeypatch.delenv("VGTB_TOKEN", raising=False)
+    monkeypatch.setenv("VGTB_USERNAME", "test-account")
+    monkeypatch.setenv("VGTB_PASSWORD", "private test password")
+    requests = []
+
+    def respond(request):
+        requests.append((request.method, str(request.url)))
+        return httpx.Response(status, json=body, headers={"location": "https://example.invalid/"})
+
+    monkeypatch.setattr(httpx, "Client", partial(httpx.Client, transport=httpx.MockTransport(respond)))
+    with pytest.raises(ValueError, match=message) as error:
+        vgtb.collect(db_conn)
+    assert requests == [("POST", "https://vgtb.thientaivietnam.com/api/v1/login/access-token")]
+    assert "private" not in str(error.value)
+    assert db_conn.execute("SELECT COUNT(*) FROM stations").fetchone()[0] == 0
 
 
 def test_three_groups_through_the_web_and_excel(db_conn, monkeypatch):

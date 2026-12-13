@@ -3,6 +3,10 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const BASE_DIR = path.resolve(__dirname, "..");
+const envFile = path.join(BASE_DIR, ".env");
+if (typeof process.loadEnvFile === "function" && fs.existsSync(envFile)) {
+  process.loadEnvFile(envFile);
+}
 
 const overrides = {
   DATA_DIR: undefined,
@@ -82,7 +86,8 @@ const config = {
   },
 
   get VGTB_CONFIG() {
-    return process.env.VGTB_CONFIG ?? (process.env.VGTB_TOKEN?.trim() ? "api" : "");
+    const hasCredentials = ["VGTB_USERNAME", "VGTB_PASSWORD", "VGTB_TOKEN"].some((key) => process.env[key]?.trim());
+    return process.env.VGTB_CONFIG ?? (hasCredentials ? "api" : "");
   },
 
   get WEB_HOST() {

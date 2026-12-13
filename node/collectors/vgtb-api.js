@@ -10,11 +10,15 @@ const appDir = path.resolve(__dirname, "../../app");
 const baseUrl = new URL(api.base);
 const format = "vgtb-api-v1";
 
-function requestHeaders(url, bearer = false) {
+function jsonHeaders(url) {
   if (url.protocol !== "https:" || url.username || url.password) {
     throw new Error("URL VGTB cần dùng HTTPS và không chứa thông tin đăng nhập");
   }
-  const headers = { Accept: "application/json" };
+  return { Accept: "application/json" };
+}
+
+function requestHeaders(url, bearer = false) {
+  const headers = jsonHeaders(url);
   if (url.origin === baseUrl.origin || bearer) {
     const token = process.env.VGTB_TOKEN?.trim();
     if (!token) throw new Error("Thiếu VGTB_TOKEN để đọc API VGTB");
@@ -23,8 +27,47 @@ function requestHeaders(url, bearer = false) {
   return headers;
 }
 
+async function login(fetchJson) {
+  const url = new URL(api.login, baseUrl);
+  if (url.origin !== baseUrl.origin || url.username || url.password) {
+    throw new Error("Địa chỉ đăng nhập phải thuộc máy chủ VGTB");
+  }
+  const username = process.env.VGTB_USERNAME?.trim();
+  const password = process.env.VGTB_PASSWORD;
+  if (!username || !password) {
+    throw new Error("Cần cả VGTB_USERNAME và VGTB_PASSWORD để đăng nhập, hoặc đặt VGTB_TOKEN");
+  }
+  let response;
+  try {
+    response = await fetchJson(url, {
+      method: "POST",
+      headers: { Accept: "application/json" },
+      body: new URLSearchParams({ grant_type: "password", username, password }),
+      redirect: "manual",
+      signal: AbortSignal.timeout(30_000),
+    });
+  } catch {
+    throw new Error("Không kết nối được máy chủ đăng nhập VGTB");
+  }
+  if (response.status !== 200) throw new Error("Đăng nhập VGTB trả về HTTP " + response.status);
+  let payload;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new Error("Phản hồi đăng nhập VGTB không phải JSON");
+  }
+  const token = payload?.access_token;
+  const type = payload?.token_type === undefined ? "bearer" : payload.token_type;
+  if (typeof token !== "string" || !token || /[^!-~]/.test(token) || String(type).toLowerCase() !== "bearer") {
+    throw new Error("Phản hồi đăng nhập VGTB thiếu Bearer token hợp lệ");
+  }
+  return token;
+}
+
 async function download(conn, timestamp, fetchJson = fetch, day = todayLocal()) {
-  const headers = requestHeaders(baseUrl);
+  const headers = jsonHeaders(baseUrl);
+  const token = process.env.VGTB_TOKEN?.trim() || await login(fetchJson);
+  headers.Authorization = "Bearer " + token;
   async function read(route, params = {}) {
     const url = new URL(route, baseUrl);
     url.search = new URLSearchParams(params).toString();

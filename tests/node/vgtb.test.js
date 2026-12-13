@@ -12,16 +12,22 @@ const { collect } = require("../../node/collectors/vgtb");
 const fixtures = path.resolve(__dirname, "../fixtures/vgtb");
 const day = "from=2026-12-07&to=2026-12-07";
 
+function isolateVgtbSettings(t) {
+  for (const key of ["VGTB_CONFIG", "VGTB_USERNAME", "VGTB_PASSWORD", "VGTB_TOKEN"]) {
+    const previous = process.env[key];
+    delete process.env[key];
+    t.after(() => {
+      if (previous === undefined) delete process.env[key];
+      else process.env[key] = previous;
+    });
+  }
+}
+
 test("native API authenticates requests for all three groups", async (t) => {
   const ctx = createTempContext();
   t.after(() => ctx.cleanup());
   t.mock.method(require("../../node/config"), "VGTB_CONFIG", () => "api", { getter: true });
-  const previousToken = process.env.VGTB_TOKEN;
-  t.after(() => {
-    if (previousToken === undefined) delete process.env.VGTB_TOKEN;
-    else process.env.VGTB_TOKEN = previousToken;
-  });
-  delete process.env.VGTB_TOKEN;
+  isolateVgtbSettings(t);
   const catalog = { items: [], total: 0 };
   const routes = new Map([
     ["/api/v1/kttv/matrix", { time_headers: [], rows: [] }],
@@ -43,12 +49,75 @@ test("native API authenticates requests for all three groups", async (t) => {
   }
   await assert.rejects(collect(ctx.conn, { fetchJson }), /VGTB_TOKEN/);
   assert.deepEqual(requests, []);
+  process.env.VGTB_USERNAME = "test-account";
+  process.env.VGTB_PASSWORD = "unused-password";
   process.env.VGTB_TOKEN = "expired-test-token";
   await assert.rejects(collect(ctx.conn, { fetchJson }), /HTTP 401/);
   assert.deepEqual(requests, ["/api/v1/kttv/matrix"]);
   process.env.VGTB_TOKEN = "test-token";
   assert.equal(await collect(ctx.conn, { fetchJson }), 0);
   assert.equal(routes.size, 0);
+});
+
+test("the account enables VGTB and signs in once before reading all three groups", async (t) => {
+  const ctx = createTempContext();
+  t.after(() => ctx.cleanup());
+  isolateVgtbSettings(t);
+  process.env.VGTB_USERNAME = "test+viewer";
+  process.env.VGTB_PASSWORD = " demo&pass=+ ";
+  const methods = [];
+  async function fetchJson(url, options) {
+    const request = new Request(url, options);
+    methods.push(request.method);
+    assert.equal(url.origin, "https://vgtb.thientaivietnam.com");
+    assert.equal(request.redirect, "manual");
+    if (request.method === "POST") {
+      assert.equal(url.pathname, "/api/v1/login/access-token");
+      assert.equal(url.search, "");
+      assert.equal(request.headers.get("Authorization"), null);
+      assert.match(request.headers.get("Content-Type"), /^application\/x-www-form-urlencoded/);
+      assert.deepEqual(Object.fromEntries(new URLSearchParams(await request.text())), {
+        grant_type: "password", username: "test+viewer", password: " demo&pass=+ ",
+      });
+      return Response.json({ access_token: "session-test-token" });
+    }
+    assert.equal(request.headers.get("Authorization"), "Bearer session-test-token");
+    assert.equal(request.body, null);
+    if (url.pathname.endsWith("/kttv/matrix")) {
+      return Response.json({ time_headers: ["00:00"], rows: [{ station_id: "A", name: "Gauge A", values: { "00:00": 1.5 } }] });
+    }
+    return Response.json(url.pathname.endsWith("/observations/matrix") ? [] : { total: 0, items: [] });
+  }
+  assert.equal(await collect(ctx.conn, { fetchJson }), 1);
+  assert.deepEqual(methods, ["POST", "GET", "GET", "GET", "GET", "GET"]);
+  assert.equal(ctx.conn.get("SELECT value FROM readings").value, 1.5);
+});
+
+test("rejected, redirected or malformed sign-in stops collection without exposing credentials", async (t) => {
+  const ctx = createTempContext();
+  t.after(() => ctx.cleanup());
+  isolateVgtbSettings(t);
+  process.env.VGTB_USERNAME = "test-account";
+  process.env.VGTB_PASSWORD = "private test password";
+  for (const [status, body, message] of [
+    [403, { detail: "private response" }, /HTTP 403/],
+    [307, {}, /HTTP 307/],
+    [200, { access_token: "invalid\ntoken" }, /token hợp lệ/],
+  ]) {
+    const requests = [];
+    const fetchJson = async (url, options) => {
+      requests.push([options.method, url.href]);
+      assert.equal(options.redirect, "manual");
+      return Response.json(body, { status, headers: { Location: "https://example.invalid/" } });
+    };
+    await assert.rejects(collect(ctx.conn, { fetchJson }), (error) => {
+      assert.match(error.message, message);
+      assert.doesNotMatch(error.message, /private/);
+      return true;
+    });
+    assert.deepEqual(requests, [["POST", "https://vgtb.thientaivietnam.com/api/v1/login/access-token"]]);
+  }
+  assert.equal(ctx.conn.get("SELECT COUNT(*) AS n FROM stations").n, 0);
 });
 
 test("VGTB preserves station identities, units and observation times through the web and Excel", async (t) => {

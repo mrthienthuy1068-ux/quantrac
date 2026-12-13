@@ -62,7 +62,7 @@ function numeric(raw) {
 }
 
 async function collect(conn, { runId = null, fetchJson = fetch } = {}) {
-  if (!config.VGTB_CONFIG) throw new Error("Đặt VGTB_TOKEN để đọc API hoặc đặt VGTB_CONFIG trỏ đến tệp dữ liệu");
+  if (!config.VGTB_CONFIG) throw new Error("Đặt VGTB_USERNAME và VGTB_PASSWORD để đăng nhập VGTB, hoặc dùng VGTB_TOKEN hay tệp VGTB_CONFIG");
   if (config.VGTB_CONFIG === "api") {
     return vgtbApi.importSnapshot(conn, await vgtbApi.download(conn, observationTime, fetchJson), runId, observationTime);
   }

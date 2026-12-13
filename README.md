@@ -90,6 +90,8 @@ Bản Node.js giữ nguyên toàn bộ chức năng, API, quy tắc tính mưa v
 | `SERVER_PORT` / `PORT` | `8088` | Cổng HTTP (do BotKeep Cloud tự cấp) |
 | `QUANTRAC_USER` | *(trống)* | Tên đăng nhập HTTP Basic Auth (nên đặt cùng `QUANTRAC_PASS` khi mở công khai) |
 | `QUANTRAC_PASS` | *(trống)* | Mật khẩu HTTP Basic Auth |
+| `VGTB_USERNAME` | *(trống)* | Tên đăng nhập đang dùng trên trang Vu Gia – Thu Bồn |
+| `VGTB_PASSWORD` | *(trống)* | Mật khẩu của tài khoản VGTB |
 | `VRAIN_PROVINCE_FILTER` | *(trống)* | Lọc tỉnh Vrain, phân cách bằng dấu phẩy (ví dụ `Đắk Lắk,Đắk Nông`) |
 | `QUANTRAC_DATA` | `./data` | Thư mục lưu `quantrac.db`, `excel/` và `exports/` |
 | `QUANTRAC_SCHEDULER` | `true` | Bật/tắt lịch cron tự động trong tiến trình (`true`/`false`) |
@@ -120,7 +122,9 @@ node node/export-daily.js 2026-12-06
 
 ## Nguồn Vu Gia – Thu Bồn (VGTB)
 
-Đặt `VGTB_TOKEN` bằng Bearer token được cấp quyền đọc dữ liệu VGTB. Cả Python và Node.js sẽ tự thêm VGTB vào lịch thu thập và lấy JSON trực tiếp qua HTTPS. Để chạy ngay một lượt, dùng `python -m app.collect --source vgtb` hoặc `npm run collect -- --source vgtb`. [Trang quan trắc VGTB](https://vgtb.thientaivietnam.com/kttv-monitoring)
+Trên BotKeep với Node.js 22 hoặc 24, mở ứng dụng **quantrac → Environment** và thêm hai secret. Điền tên đăng nhập trang VGTB vào `VGTB_USERNAME` và mật khẩu vào `VGTB_PASSWORD`. Bấm **Save** rồi **Restart**. Ứng dụng tự đọc tệp `.env` ở thư mục chứa `package.json`. Khi đến lịch, mở **Nhật ký thu thập** và chọn nguồn **Vu Gia – Thu Bồn** để xem kết quả.
+
+Khi dùng tài khoản, cả Python và Node.js đăng nhập một lần ở đầu mỗi lượt qua `POST /api/v1/login/access-token`, rồi dùng mã truy cập được trả về để đọc ba nhóm quan trắc. Mã này chỉ nằm trong bộ nhớ của lượt thu thập. Để chạy ngay một lượt, dùng `python -m app.collect --source vgtb` hoặc `npm run collect -- --source vgtb`. [Tài liệu API VGTB](https://vgtb.thientaivietnam.com/openapi.json)
 
 Địa chỉ gốc là `https://vgtb.thientaivietnam.com/api/v1/`. Các truy vấn đã được đối chiếu với ba màn hình của VGTB.
 
@@ -137,7 +141,7 @@ node node/export-daily.js 2026-12-06
 
 Trên BotKeep, đặt biến môi trường trong cấu hình ứng dụng. Với systemd, đặt biến trong `~/quantrac/web.env`.
 
-- `VGTB_CONFIG=api` chọn đồng bộ trực tiếp. Đây là chế độ mặc định khi đã đặt `VGTB_TOKEN`. Nếu API trả về HTTP 401 hoặc 403, lượt thu thập báo lỗi để người vận hành kiểm tra lại token và quyền đọc.
+- `VGTB_CONFIG=api` chọn đồng bộ trực tiếp. Đây là chế độ mặc định khi cấu hình tài khoản VGTB. Nếu đã có Bearer token, có thể đặt `VGTB_TOKEN`. Ứng dụng ưu tiên token này khi được điền. Khi đăng nhập lỗi hoặc VGTB từ chối quyền đọc, lượt thu thập dừng và ghi trạng thái vào nhật ký.
 - Để nhập ngoại tuyến, đặt `VGTB_CONFIG` thành đường dẫn đến bản chụp JSON dạng `vgtb-api-v1` hoặc tệp ánh xạ dùng trường `file`. Nhập từ tệp chỉ cần quyền đọc tệp.
 - Đặt `VGTB_CONFIG` thành chuỗi rỗng để tắt lịch thu thập VGTB.
 

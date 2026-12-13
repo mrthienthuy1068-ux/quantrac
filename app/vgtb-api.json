@@ -1,5 +1,6 @@
 {
   "base": "https://vgtb.thientaivietnam.com/api/v1/",
+  "login": "login/access-token",
   "kttv": "kttv/matrix",
   "collections": {"reservoir": "reservoirs", "irrigation": "irrigation-reservoirs"},
   "metrics": {
