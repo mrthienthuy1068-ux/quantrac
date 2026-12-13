@@ -1,0 +1,17 @@
+{
+  "kttv": {
+    "file": "observations.json", "records": "samples.gauges",
+    "fields": {"id": "code", "name": "label", "time": "time", "city": "province"},
+    "metrics": {"water_level_m": "level"}
+  },
+  "reservoir": {
+    "file": "observations.json", "records": "samples.dams",
+    "fields": {"id": "code", "name": "label", "time": "time"},
+    "metrics": {"inflow_m3s": "flow"}
+  },
+  "irrigation": {
+    "file": "observations.json", "records": "samples.irrigation",
+    "fields": {"id": "code", "name": "label", "time": "time"},
+    "metrics": {"storage_million_m3": "volume"}
+  }
+}

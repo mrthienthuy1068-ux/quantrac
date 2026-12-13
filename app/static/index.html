@@ -58,7 +58,7 @@
       <header class="masthead">
         <div class="page-heading">
           <h1 id="page-title">Dữ liệu quan trắc</h1>
-          <p id="page-description">Lượng mưa, mực nước và lưu lượng tại các trạm quan trắc.</p>
+          <p id="page-description">Theo dõi trạm thủy văn, hồ chứa và hồ thủy lợi theo thời điểm đo.</p>
         </div>
         <div class="page-actions">
           <label class="auto-control" title="Tự cập nhật dữ liệu và trạng thái nguồn mỗi 60 giây">
@@ -95,10 +95,19 @@
             <h2><svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg>Bộ lọc dữ liệu</h2>
             <span class="filter-limit">Tối đa 31 ngày</span>
           </div>
+          <fieldset class="category-field">
+            <legend>Nhóm quan trắc</legend>
+            <div class="category-options">
+              <label><input type="radio" name="category" value="" checked><span>Tất cả</span></label>
+              <label><input type="radio" name="category" value="kttv"><span>Thủy văn (KTTV)</span></label>
+              <label><input type="radio" name="category" value="reservoir"><span>Hồ chứa</span></label>
+              <label><input type="radio" name="category" value="irrigation"><span>Hồ thủy lợi</span></label>
+            </div>
+          </fieldset>
           <div class="filter-fields">
-            <label>Nguồn<select id="filter-source" name="source"><option value="">Tất cả nguồn</option><option value="vrain">Vrain</option><option value="buonkuop">Buôn Kuốp</option></select></label>
+            <label>Nguồn<select id="filter-source" name="source"><option value="">Tất cả nguồn</option><option value="vrain">Vrain</option><option value="buonkuop">Buôn Kuốp</option><option value="vgtb">Vu Gia – Thu Bồn</option></select></label>
             <label>Tỉnh / thành phố<select id="filter-city" name="city"><option value="">Tất cả địa phương</option></select></label>
-            <label>Trạm<span class="search-field"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="filter-station" name="station" type="search" placeholder="Tìm tên trạm" autocomplete="off" maxlength="200"></span></label>
+            <label>Trạm / hồ<span class="search-field"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="filter-station" name="station" type="search" placeholder="Tìm tên trạm hoặc hồ" autocomplete="off" maxlength="200"></span></label>
             <label>Chỉ tiêu<select id="filter-metric" name="metric"><option value="">Tất cả chỉ tiêu</option></select></label>
             <label>Từ ngày<input id="filter-from" name="from" type="date" min="1970-01-01" max="9999-12-31" required></label>
             <label>Đến ngày<input id="filter-to" name="to" type="date" min="1970-01-01" max="9999-12-31" required></label>
@@ -116,11 +125,26 @@
           <p id="filters-dirty" class="filter-dirty" role="status" hidden>Áp dụng bộ lọc để cập nhật bảng và tệp Excel.</p>
         </form>
 
+        <details id="site-catalog" class="panel catalog">
+          <summary>Danh mục trạm và hồ Vu Gia – Thu Bồn</summary>
+          <div class="catalog-controls log-filters">
+            <label>Khu vực<select id="catalog-area"><option value="">Tất cả khu vực</option></select></label>
+            <p id="catalog-count" class="section-context" role="status"></p>
+          </div>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Danh mục Vu Gia – Thu Bồn">
+            <table><thead><tr><th>Trạm / hồ</th><th>Nhóm</th><th>Khu vực</th><th>Ngưỡng mực nước</th><th>Lần đo gần nhất đã lưu</th></tr></thead><tbody id="catalog-body"></tbody></table>
+          </div>
+        </details>
+
         <section class="panel results" aria-labelledby="matrix-heading">
           <div class="panel-heading results-heading">
             <div>
               <h2 id="matrix-heading">Bảng số liệu</h2>
               <p id="matrix-meta" class="section-context" role="status">Đang tải dữ liệu…</p>
+            </div>
+            <div class="table-modes" role="group" aria-label="Chế độ xem số liệu">
+              <button type="button" class="preset" data-mode="history" aria-pressed="true">Theo thời gian</button>
+              <button type="button" class="preset" data-mode="latest" aria-pressed="false">Mới nhất trong kỳ</button>
             </div>
             <div id="time-navigation" class="time-navigation" role="group" aria-label="Khoảng thời gian hiển thị" hidden>
               <button id="time-prev" type="button" class="button button-icon" title="Khoảng trước" aria-label="Khoảng trước">
@@ -154,7 +178,7 @@
           </div>
           <div class="table-note">
             <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
-            <p><span id="display-note">Bảng chỉ hiển thị số liệu KTTV đúng phút 00. Excel giữ số liệu 15 phút.</span> Dấu <span class="dash">—</span> biểu thị giá trị thiếu.</p>
+            <p><span id="display-note"></span> Dấu <span class="dash">—</span> biểu thị giá trị thiếu.</p>
           </div>
         </section>
       </section>
@@ -167,7 +191,7 @@
               <p id="logs-meta" class="section-context" role="status">Đang tải nhật ký…</p>
             </div>
             <div class="log-filters">
-              <label>Nguồn<select id="log-source"><option value="">Tất cả nguồn</option><option value="vrain">Vrain</option><option value="buonkuop">Buôn Kuốp</option></select></label>
+              <label>Nguồn<select id="log-source"><option value="">Tất cả nguồn</option><option value="vrain">Vrain</option><option value="buonkuop">Buôn Kuốp</option><option value="vgtb">Vu Gia – Thu Bồn</option></select></label>
               <label>Kết quả<select id="log-status"><option value="">Tất cả kết quả</option><option value="ok">Thành công</option><option value="error">Có lỗi</option><option value="running">Đang chạy</option></select></label>
             </div>
           </div>
@@ -215,6 +239,7 @@
           <h3 id="chart-metric"></h3>
           <span id="chart-dates" class="section-context"></span>
         </div>
+        <dl id="series-stats" class="series-stats" aria-label="Thống kê số đo trong kỳ"></dl>
         <p id="chart-no-values" class="chart-no-values" hidden>Không có giá trị số trong khoảng ngày đã chọn.</p>
         <div id="series-chart" class="series-chart" tabindex="0" role="region" aria-label="Biểu đồ số liệu"></div>
         <details id="series-details">

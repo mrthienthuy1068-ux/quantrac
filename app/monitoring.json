@@ -1,0 +1,40 @@
+{
+  "categories": {
+    "kttv": "Thủy văn (KTTV)",
+    "reservoir": "Hồ chứa",
+    "irrigation": "Hồ thủy lợi"
+  },
+  "sources": {
+    "vrain": {"label": "vrain.vn (mạng đo mưa)", "sheet": "Vrain"},
+    "buonkuop": {"label": "buonkuop.vn (hồ chứa Srêpôk)", "sheet": "BuonKuop"},
+    "vgtb": {"label": "Vu Gia – Thu Bồn (VGTB)", "sheet": "VGTB"}
+  },
+  "metrics": {
+    "rain_mm": ["Lượng mưa trong giờ", "mm"],
+    "rain_counter_mm": ["Bộ đếm mưa cộng dồn (nguồn)", "mm"],
+    "water_level_m": ["Mực nước", "m"],
+    "inflow_m3s": ["Lưu lượng về", "m³/s"],
+    "turbine_flow_m3s": ["Lưu lượng chạy máy", "m³/s"],
+    "spill_flow_m3s": ["Lưu lượng xả tràn", "m³/s"],
+    "llmt_m3s": ["LLMT", "m³/s"],
+    "llgs_m3s": ["LLGS", "m³/s"],
+    "discharge_m3s": ["Lưu lượng dòng chảy", "m³/s"],
+    "upstream_level_m": ["Mực nước thượng lưu", "m"],
+    "downstream_level_m": ["Mực nước hạ lưu", "m"],
+    "outflow_m3s": ["Tổng lưu lượng xả", "m³/s"],
+    "storage_million_m3": ["Dung tích hồ", "triệu m³"],
+    "storage_percent": ["Tỷ lệ dung tích thiết kế", "%"],
+    "free_spill_m3s": ["Lưu lượng tràn tự do", "m³/s"],
+    "gated_release_m3s": ["Lưu lượng qua cửa xả", "m³/s"],
+    "maintenance_flow_m3s": ["Lưu lượng xả duy trì", "m³/s"],
+    "downstream_flow_m3s": ["Lưu lượng về hạ du", "m³/s"],
+    "dam_rain_mm": ["Lượng mưa tại đập", "mm"]
+  },
+  "capabilities": {
+    "vrain": {"kttv": ["rain_mm", "rain_counter_mm"]},
+    "buonkuop": {
+      "kttv": ["water_level_m"],
+      "reservoir": ["water_level_m", "inflow_m3s", "turbine_flow_m3s", "spill_flow_m3s", "llmt_m3s", "llgs_m3s"]
+    }
+  }
+}

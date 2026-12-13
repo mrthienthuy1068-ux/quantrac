@@ -1,38 +1,15 @@
-"""Nhãn hiển thị dùng chung cho Excel và Web UI."""
+"""Danh mục nguồn, nhóm quan trắc, chỉ tiêu và đơn vị dùng chung với Node.js."""
+import json
+from pathlib import Path
 
-SOURCE_LABELS = {
-    "vrain": "vrain.vn (mạng đo mưa)",
-    "buonkuop": "buonkuop.vn (hồ chứa Srêpôk)",
-}
-
-SOURCE_SHEETS = {
-    "vrain": "Vrain",
-    "buonkuop": "BuonKuop",
-}
-
-METRIC_LABELS = {
-    "rain_mm": "Lượng mưa trong giờ",
-    "rain_counter_mm": "Bộ đếm mưa cộng dồn (nguồn)",
-    "water_level_m": "Mực nước",
-    "inflow_m3s": "Lưu lượng về",
-    "turbine_flow_m3s": "Lưu lượng chạy máy",
-    "spill_flow_m3s": "Lưu lượng xả tràn",
-    "llmt_m3s": "LLMT",
-    "llgs_m3s": "LLGS",
-}
-
-METRIC_UNITS = {
-    "rain_mm": "mm",
-    "rain_counter_mm": "mm",
-    "water_level_m": "m",
-    "inflow_m3s": "m³/s",
-    "turbine_flow_m3s": "m³/s",
-    "spill_flow_m3s": "m³/s",
-    "llmt_m3s": "m³/s",
-    "llgs_m3s": "m³/s",
-}
-
-METRIC_ORDER = {k: i for i, k in enumerate(METRIC_LABELS)}
+_CATALOG = json.loads(Path(__file__).with_name("monitoring.json").read_text(encoding="utf-8"))
+CATEGORIES = _CATALOG["categories"]
+CAPABILITIES = _CATALOG["capabilities"]
+SOURCE_LABELS = {key: item["label"] for key, item in _CATALOG["sources"].items()}
+SOURCE_SHEETS = {key: item["sheet"] for key, item in _CATALOG["sources"].items()}
+METRIC_LABELS = {key: item[0] for key, item in _CATALOG["metrics"].items()}
+METRIC_UNITS = {key: item[1] for key, item in _CATALOG["metrics"].items()}
+METRIC_ORDER = {key: index for index, key in enumerate(METRIC_LABELS)}
 
 
 def metric_label(metric):

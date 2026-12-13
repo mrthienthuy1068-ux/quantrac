@@ -6,17 +6,17 @@ const ExcelJS = require("exceljs");
 
 const config = require("./config");
 const { connect } = require("./db");
-const { METRIC_LABELS, METRIC_UNITS, SOURCE_LABELS, SOURCE_SHEETS, metricLabel } = require("./metrics");
-const { dayBounds, fmtTs, nowLocalParts } = require("./util");
+const { CATEGORIES, METRIC_LABELS, METRIC_UNITS, SOURCE_LABELS, SOURCE_SHEETS, metricLabel } = require("./metrics");
+const { dayBounds, observationTs: fmtTs, nowLocalParts } = require("./util");
 
 const MAX_COLUMNS = 16_384;
-const READINGS_JOIN = "FROM readings r JOIN stations s ON s.id = r.station_id";
+const READINGS_JOIN = "FROM readings r JOIN monitoring_stations s ON s.id = r.station_id";
 
 function timestampHeader(times) {
   return [...times].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 }
 
-function selection(sources, lo, hi, stationLike, city, metric) {
+function selection(sources, lo, hi, stationLike, city, metric, category) {
   const placeholders = sources.map(() => "?").join(",");
   const clauses = [`s.source IN (${placeholders})`, "r.ts BETWEEN ? AND ?"];
   const params = [...sources, lo, hi];
@@ -36,6 +36,10 @@ function selection(sources, lo, hi, stationLike, city, metric) {
     clauses.push("r.metric = ?");
     params.push(metric);
   }
+  if (category) {
+    clauses.push("s.category = ?");
+    params.push(category);
+  }
   return [clauses.join(" AND "), params];
 }
 
@@ -45,12 +49,12 @@ function* fetchRows(
   start = null,
   end = null,
   stationLike = null,
-  { city = null, metric = null } = {}
+  { city = null, metric = null, category = null } = {}
 ) {
   const [lo, hi] = dayBounds(start, end);
   const activeSources =
     sources && sources.length > 0 ? [...sources] : Object.keys(SOURCE_SHEETS);
-  const [where, params] = selection(activeSources, lo, hi, stationLike, city, metric);
+  const [where, params] = selection(activeSources, lo, hi, stationLike, city, metric, category);
   const sql = `
     SELECT s.source, s.station, s.city, s.lat, s.lng,
            r.ts, r.metric, r.value, r.value_text
@@ -75,7 +79,8 @@ function* fetchRows(
 }
 
 function createMatrixSheets(wb, source, timestamps, maxColumns) {
-  const coordinates = source === "vrain" ? ["Tỉnh / Thành", "Vĩ độ", "Kinh độ"] : [];
+  let coordinates = source === "vrain" ? ["Tỉnh / Thành", "Vĩ độ", "Kinh độ"] : [];
+  if (source === "vgtb") coordinates = ["Mã trạm / hồ", "Nhóm quan trắc", "Tỉnh / Thành"];
   const timeCapacity = Math.max(1, maxColumns - 3 - coordinates.length);
   const title = SOURCE_SHEETS[source];
   const sheets = [];
@@ -97,19 +102,19 @@ function createMatrixSheets(wb, source, timestamps, maxColumns) {
   return sheets;
 }
 
-function writeMatrix(wb, conn, source, lo, hi, stationLike, city, metric, maxColumns) {
-  const [where, params] = selection([source], lo, hi, stationLike, city, metric);
+function writeMatrix(wb, conn, source, lo, hi, stationLike, city, metric, category, maxColumns) {
+  const [where, params] = selection([source], lo, hi, stationLike, city, metric, category);
   const timestamps = timestampHeader(
     conn.all(`SELECT DISTINCT r.ts ${READINGS_JOIN} WHERE ${where}`, ...params).map((r) => r.ts)
   );
   const sheets = createMatrixSheets(wb, source, timestamps, maxColumns);
 
   const groups = conn.all(
-    `SELECT s.id, s.station, s.city, s.lat, s.lng, r.metric
+    `SELECT s.id, s.station, s.city, s.lat, s.lng, s.uuid, s.category, r.metric
      ${READINGS_JOIN}
      WHERE ${where}
      GROUP BY s.id, r.metric
-     ORDER BY vi_sort(s.city), vi_sort(s.station), vi_sort(r.metric), s.station, r.metric`,
+     ORDER BY vi_sort(s.city), vi_sort(s.station), vi_sort(r.metric), s.station, r.metric, s.id`,
     ...params
   );
 
@@ -126,7 +131,8 @@ function writeMatrix(wb, conn, source, lo, hi, stationLike, city, metric, maxCol
     }
     count += values.size;
     const labels = [group.station, metricLabel(group.metric), METRIC_UNITS[group.metric] || ""];
-    const coords = source === "vrain" ? [group.city, group.lat, group.lng] : [];
+    let coords = source === "vrain" ? [group.city, group.lat, group.lng] : [];
+    if (source === "vgtb") coords = [group.uuid, CATEGORIES[group.category], group.city];
     for (const { ws, times } of sheets) {
       ws.addRow([...labels, ...times.map((ts) => (values.has(ts) ? values.get(ts) : null)), ...coords]).commit();
     }
@@ -138,7 +144,7 @@ function writeMatrix(wb, conn, source, lo, hi, stationLike, city, metric, maxCol
   return count;
 }
 
-function writeInfo(wb, exportedAtStr, counts, start, end, stationLike, city, metric) {
+function writeInfo(wb, exportedAtStr, counts, start, end, stationLike, city, metric, category) {
   const info = wb.addWorksheet("ThongTin");
   const rows = [
     ["Thông tin xuất dữ liệu"],
@@ -148,6 +154,7 @@ function writeInfo(wb, exportedAtStr, counts, start, end, stationLike, city, met
     ["Lọc trạm", stationLike || "(tất cả)"],
     ["Lọc tỉnh / thành", city || "(tất cả)"],
     ["Lọc chỉ số", metric || "(tất cả)"],
+    ["Nhóm quan trắc", CATEGORIES[category] || "(tất cả)"],
     [],
     ["Nguồn", "Số dòng"],
   ];
@@ -185,6 +192,7 @@ async function buildWorkbook(
   {
     city = null,
     metric = null,
+    category = null,
     maxColumns = MAX_COLUMNS,
     now = new Date(),
     exportDir = null,
@@ -192,12 +200,6 @@ async function buildWorkbook(
   } = {}
 ) {
   config.ensureDataDirs();
-  const filtered = (sources || Object.keys(SOURCE_SHEETS)).filter((s) =>
-    Object.hasOwn(SOURCE_SHEETS, s)
-  );
-  const activeSources = [
-    ...new Set(filtered.length > 0 ? filtered : Object.keys(SOURCE_SHEETS)),
-  ];
   const [lo, hi] = dayBounds(start, end);
   const local = nowLocalParts(now);
 
@@ -221,6 +223,15 @@ async function buildWorkbook(
     const conn = connect(dbPath);
     try {
       conn.begin();
+      let activeSources = [...new Set((sources || []).filter((s) => Object.hasOwn(SOURCE_SHEETS, s)))];
+      if (!activeSources.length) {
+        if (category) {
+          activeSources = conn.all("SELECT DISTINCT source FROM monitoring_stations WHERE category=? ORDER BY source", category).map((r) => r.source);
+        } else {
+          activeSources = ["vrain", "buonkuop"];
+          if (conn.get("SELECT 1 FROM stations WHERE source='vgtb' LIMIT 1")) activeSources.push("vgtb");
+        }
+      }
       counts = {};
       for (const source of activeSources) {
         counts[source] = writeMatrix(
@@ -232,6 +243,7 @@ async function buildWorkbook(
           stationLike,
           city,
           metric,
+          category,
           maxColumns
         );
       }
@@ -240,7 +252,7 @@ async function buildWorkbook(
       conn.close();
     }
 
-    writeInfo(wb, local.datetimeSpace, counts, start, end, stationLike, city, metric);
+    writeInfo(wb, local.datetimeSpace, counts, start, end, stationLike, city, metric, category);
     await wb.commit();
     if (destination) {
       fs.renameSync(tmpPath, destination);

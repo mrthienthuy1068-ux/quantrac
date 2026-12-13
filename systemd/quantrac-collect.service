@@ -5,6 +5,7 @@ Description=Quan trac - Thu thap so lieu moi gio
 Type=oneshot
 WorkingDirectory=%h/quantrac
 Environment=TZ=Asia/Ho_Chi_Minh
+EnvironmentFile=-%h/quantrac/web.env
 ExecStart=%h/quantrac/.venv/bin/python -m app.collect --prune
 TimeoutStartSec=600
 UMask=0077

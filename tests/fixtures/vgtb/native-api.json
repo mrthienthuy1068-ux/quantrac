@@ -1,0 +1,18 @@
+{
+  "format": "vgtb-api-v1", "day": "2026-12-07", "captured_at": "2026-12-07T01:30:00Z",
+  "kttv": {"time_headers": ["08:00", "09:00"], "rows": [
+    {"station_id": "A", "name": "Gauge A", "river_name": "River", "bao_dong_1": 2,
+     "values": {"07:00": "-1*", "08:00": -0.25, "09:00": 3}}
+  ]},
+  "reservoir": {
+    "catalog": {"total": 1, "items": [{"id": "internal-1", "code": "H1", "name": "Dam 1", "muc_nuoc_dang_binh_thuong": 100}]},
+    "matrix": [{"reservoir_id": "internal-1", "lake_code": "H1", "recorded_at": "2026-12-07 08:00:00", "muc_nuoc_ho": 98, "q_thuy_dien": 0, "q_ve_ha_du": null, "muc_nuoc_du_kien_12h": 110}],
+    "history": [{"reservoir_id": "internal-1", "recorded_at": "2026-12-07 07:00:00", "muc_nuoc_ho": 97},
+                {"reservoir_id": "internal-1", "recorded_at": "2026-12-07 08:00:00", "muc_nuoc_ho": 97.5}]
+  },
+  "irrigation": {
+    "catalog": {"total": 2, "items": [{"id": "internal-2", "code": "I2", "name": "Lake", "district_name": "District"},
+                                      {"id": "internal-3", "code": "I3", "name": "Lake"}]},
+    "matrix": [{"reservoir_id": "internal-2", "lake_code": "I2", "recorded_at": "2026-12-06 07:00:00", "tiledungtichtdsotk": 101.03, "muc_nuoc": 10, "xuthe": "Len"}]
+  }
+}

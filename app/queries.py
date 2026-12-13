@@ -2,8 +2,9 @@
 from dataclasses import dataclass
 from datetime import datetime
 
+from . import config
 from .metrics import METRIC_UNITS, SOURCE_LABELS, metric_label
-from .util import day_bounds, fmt_ts, now_local
+from .util import day_bounds, now_local, observation_ts as fmt_ts
 
 
 @dataclass(frozen=True)
@@ -14,10 +15,11 @@ class Filters:
     city: str | None = None
     station: str | None = None
     metric: str | None = None
+    category: str | None = None
 
 
 HOURLY = "NOT (s.source='buonkuop' AND lower(s.station) LIKE 'ttv %' AND r.ts % 3600 != 0)"
-JOIN = "FROM readings r JOIN stations s ON s.id=r.station_id"
+JOIN = "FROM readings r JOIN monitoring_stations s ON s.id=r.station_id"
 ORDER = "CASE s.source WHEN 'vrain' THEN 0 ELSE 1 END, vi_sort(s.city), vi_sort(s.station), s.id, r.metric, r.ts"
 
 
@@ -28,7 +30,7 @@ def like_pattern(text):
 def predicate(filters, *, display=True):
     clauses = ["r.ts BETWEEN ? AND ?"]
     params = list(day_bounds(filters.start, filters.end))
-    for field in ('source', 'city'):
+    for field in ('source', 'city', 'category'):
         value = getattr(filters, field)
         if value:
             clauses.append(f"s.{field}=?")
@@ -44,18 +46,27 @@ def predicate(filters, *, display=True):
     return ' AND '.join(clauses), params
 
 
-def matrix(conn, filters, page, page_size):
+def display_note(filters):
+    if filters.source in (None, 'buonkuop') and filters.category in (None, 'kttv'):
+        return 'Trạm TTV của Buôn Kuốp chỉ hiện mẫu đúng :00. Excel giữ đầy đủ các mẫu gốc.'
+    return ''
+
+
+def matrix(conn, filters, page, page_size, *, latest=False):
     where, params = predicate(filters)
     grouped = f"{JOIN} WHERE {where} GROUP BY s.id,r.metric"
     counts = conn.execute(
         f"SELECT COUNT(*) groups, COALESCE(SUM(n),0) readings FROM (SELECT COUNT(*) n {grouped})", params
     ).fetchone()
     selected = conn.execute(
-        f"SELECT s.id station_id,s.station,s.source,s.city,r.metric {grouped} "
+        f"SELECT s.id station_id,s.station,s.source,s.city,s.category,s.uuid,r.metric {grouped} "
         f"ORDER BY {ORDER} LIMIT ? OFFSET ?", [*params, page_size, (page - 1) * page_size],
     ).fetchall()
     lo, hi = day_bounds(filters.start, filters.end)
-    times = {fmt_ts(ts) for ts in range(lo, hi + 1, 3600)}
+    times = set()
+    if not latest and filters.source != 'vgtb' and filters.category != 'irrigation':
+        times.update(fmt_ts(ts) for ts in range(lo, hi + 1, 3600))
+    order = "DESC LIMIT 2" if latest else "ASC"
     groups = []
     for item in selected:
         group = dict(item)
@@ -63,7 +74,7 @@ def matrix(conn, filters, page, page_size):
         group['unit'] = METRIC_UNITS.get(item['metric'], '')
         values = conn.execute(
             f"SELECT r.ts,r.value,r.value_text {JOIN} WHERE r.station_id=? AND r.metric=? "
-            f"AND r.ts BETWEEN ? AND ? AND {HOURLY} ORDER BY r.ts",
+            f"AND r.ts BETWEEN ? AND ? AND {HOURLY} ORDER BY r.ts {order}",
             (item['station_id'], item['metric'], lo, hi),
         )
         group['values'] = {fmt_ts(r['ts']): {'value': r['value'], 'text': r['value_text']} for r in values}
@@ -72,7 +83,7 @@ def matrix(conn, filters, page, page_size):
     return dict(groups=groups, times=sorted(times), total_groups=counts['groups'],
         total_readings=counts['readings'], page=page, page_size=page_size,
         **{'from': filters.start, 'to': filters.end},
-        display_note='KTTV chỉ hiện mẫu đúng :00; Excel giữ đầy đủ mẫu gốc, kể cả 15 phút.')
+        display_note=display_note(filters))
 
 
 def reading_page(conn, filters, limit, offset):
@@ -81,18 +92,18 @@ def reading_page(conn, filters, limit, offset):
     raw_where, raw_params = predicate(filters, display=False)
     raw_total = conn.execute(f"SELECT COUNT(*) {JOIN} WHERE {raw_where}", raw_params).fetchone()[0]
     records = conn.execute(
-        f"SELECT s.id station_id,s.source,s.station,s.city,r.ts,r.metric,r.value,r.value_text {JOIN} "
+        f"SELECT s.id station_id,s.source,s.station,s.city,s.category,s.uuid,r.ts,r.metric,r.value,r.value_text {JOIN} "
         f"WHERE {where} ORDER BY {ORDER} LIMIT ? OFFSET ?", [*params, limit, offset],
     )
-    rows = [dict(station_id=r['station_id'], source=r['source'], station=r['station'], city=r['city'],
+    rows = [dict(station_id=r['station_id'], source=r['source'], station=r['station'], city=r['city'], category=r['category'], uuid=r['uuid'],
         ts=fmt_ts(r['ts']), metric=metric_label(r['metric']), metric_code=r['metric'],
         value=r['value'], text=r['value_text'], unit=METRIC_UNITS.get(r['metric'], '')) for r in records]
     return dict(rows=rows, total=total, raw_total=raw_total, limit=limit, offset=offset,
-        display_note='KTTV chỉ hiện mẫu đúng :00; mọi mẫu 15 phút vẫn được lưu.')
+        display_note=display_note(filters))
 
 
 def series(conn, station_id, metric, start, end):
-    station = conn.execute('SELECT id,station,source,city FROM stations WHERE id=?', (station_id,)).fetchone()
+    station = conn.execute('SELECT id,station,source,city,category,uuid FROM monitoring_stations WHERE id=?', (station_id,)).fetchone()
     if station is None:
         return None
     lo, hi = day_bounds(start, end)
@@ -102,7 +113,7 @@ def series(conn, station_id, metric, start, end):
     ).fetchall()
     values = {r['ts']: r for r in records}
     step = 900 if any(ts % 3600 for ts in values) else 3600
-    times = sorted(set(range(lo, hi + 1, step)) | set(values))
+    times = sorted(values) if station['source'] == 'vgtb' else sorted(set(range(lo, hi + 1, step)) | set(values))
     points = [dict(ts=fmt_ts(ts), value=values[ts]['value'] if ts in values else None,
         text=values[ts]['value_text'] if ts in values else 'Chưa có số liệu') for ts in times]
     return dict(station=dict(station), metric=metric, metric_label=metric_label(metric),
@@ -125,6 +136,8 @@ def summary(conn):
         success = conn.execute("SELECT finished_at FROM runs WHERE source=? AND status='ok' ORDER BY id DESC LIMIT 1", (source,)).fetchone()
         age = max(0, int((now.timestamp() - totals['last']) / 60)) if totals['last'] is not None else None
         status = 'empty' if age is None else ('stale' if age > 120 else 'ok')
+        if source == 'vgtb' and not config.VGTB_CONFIG and last_run is None and age is None:
+            status = 'unconfigured'
         if last_run and last_run['status'] == 'error':
             status = 'error'
         elif last_run and last_run['status'] == 'running':

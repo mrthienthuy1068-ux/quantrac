@@ -6,6 +6,7 @@ Thiết kế để chạy dài hạn: readings chỉ giữ station_id (int) + ts
 import sqlite3
 from contextlib import closing
 from datetime import datetime, timezone
+from pathlib import Path
 
 from .config import DB_PATH
 from .util import to_epoch
@@ -14,7 +15,7 @@ from .display import _sort_key
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS stations (
     id          INTEGER PRIMARY KEY,
-    source      TEXT NOT NULL,          -- vrain | buonkuop
+    source      TEXT NOT NULL,
     station     TEXT NOT NULL,
     lat         REAL,
     lng         REAL,
@@ -94,11 +95,13 @@ def init_db(force_reset=False):
             raise RuntimeError("DB dùng schema cũ; cần sao lưu và chuyển đổi trước khi khởi động")
         if force_reset:
             conn.executescript(
+                "DROP VIEW IF EXISTS vgtb_catalog; DROP VIEW IF EXISTS monitoring_stations; DROP TABLE IF EXISTS station_profiles;"
                 "DROP TABLE IF EXISTS readings; DROP TABLE IF EXISTS stations; DROP TABLE IF EXISTS runs;"
                 "DROP TABLE IF EXISTS vrain_counters; DROP TABLE IF EXISTS vrain_hour_baselines;"
                 "DROP TABLE IF EXISTS vrain_interval_state; DROP TABLE IF EXISTS collector_state;"
             )
         conn.executescript(SCHEMA)
+        conn.executescript(Path(__file__).with_name("monitoring.sql").read_text(encoding="utf-8"))
         conn.commit()
 
 
@@ -178,7 +181,7 @@ def upsert_readings(conn, rows, run_id=None, *, commit=True):
         payload.append(
             {
                 "station_id": sid,
-                "ts": to_epoch(r["ts"]),
+                "ts": r["ts"] if isinstance(r["ts"], int) else to_epoch(r["ts"]),
                 "metric": r["metric"],
                 "value": r["value"],
                 "value_text": r["value_text"],
@@ -200,6 +203,14 @@ def upsert_stations(conn, rows, *, commit=True):
     if commit:
         conn.commit()
     return conn.total_changes - before
+
+
+def set_station_profiles(conn, profiles):
+    conn.executemany(
+        """INSERT INTO station_profiles(station_id, category, display_name)
+           SELECT id, ?, ? FROM stations WHERE source=? AND station=?
+           ON CONFLICT(station_id) DO UPDATE SET
+               category=excluded.category, display_name=excluded.display_name""", profiles)
 
 
 def now_utc_iso():

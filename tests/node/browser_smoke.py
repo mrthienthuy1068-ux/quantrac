@@ -9,6 +9,7 @@ from pathlib import Path
 import shutil
 import socket
 import subprocess
+import sys
 import tempfile
 from time import monotonic, sleep
 from urllib.request import urlopen
@@ -76,6 +77,8 @@ def seed_database(root: Path, data_dir: str):
 
 def main():
     from playwright.sync_api import sync_playwright
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from monitoring_browser import check_monitoring
 
     root = Path(__file__).resolve().parents[2]
     with tempfile.TemporaryDirectory(prefix="quantrac-node-browser-") as data_dir:
@@ -94,7 +97,9 @@ def main():
             "QUANTRAC_PASS": "",
             "QUANTRAC_SCHEDULER": "false",
             "QUANTRAC_COLLECT_ON_START": "false",
+            "VGTB_CONFIG": str(root / "tests/fixtures/vgtb/feeds.json"),
         }
+        subprocess.run(["node", "node/collect.js", "--source", "vgtb"], cwd=root, env=env, check=True)
         proc = subprocess.Popen(
             ["node", "index.js"],
             cwd=root,
@@ -220,6 +225,7 @@ def main():
                         page.locator("#matrix-body .sticky-metric").first.evaluate("el => getComputedStyle(el).position")
                         == "sticky"
                     )
+                check_monitoring(page)
                 assert errors == [], errors
                 print(
                     f"Browser checks passed: filters, pagination, charts, Excel, logs, errors, empty state, responsive 1440/1024/768/390. Screenshots: {shots}"

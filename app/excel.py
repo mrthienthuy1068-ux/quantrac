@@ -10,11 +10,11 @@ from openpyxl.utils import get_column_letter
 from .config import EXPORT_DIR
 from .db import connect
 from .display import _sort_key
-from .metrics import METRIC_LABELS, METRIC_UNITS, SOURCE_LABELS, SOURCE_SHEETS, metric_label
-from .util import day_bounds, fmt_ts, now_local
+from .metrics import CATEGORIES, METRIC_LABELS, METRIC_UNITS, SOURCE_LABELS, SOURCE_SHEETS, metric_label
+from .util import day_bounds, now_local, observation_ts as fmt_ts
 
 MAX_COLUMNS = 16_384
-READINGS_JOIN = "FROM readings r JOIN stations s ON s.id = r.station_id"
+READINGS_JOIN = "FROM readings r JOIN monitoring_stations s ON s.id = r.station_id"
 
 
 def timestamp_header(times):
@@ -22,7 +22,7 @@ def timestamp_header(times):
     return sorted(times)
 
 
-def _selection(sources, lo, hi, station_like, city, metric):
+def _selection(sources, lo, hi, station_like, city, metric, category):
     placeholders = ",".join("?" for _ in sources)
     clauses = [f"s.source IN ({placeholders})", "r.ts BETWEEN ? AND ?"]
     params = [*sources, lo, hi]
@@ -36,13 +36,16 @@ def _selection(sources, lo, hi, station_like, city, metric):
     if metric:
         clauses.append("r.metric = ?")
         params.append(metric)
+    if category:
+        clauses.append("s.category = ?")
+        params.append(category)
     return " AND ".join(clauses), params
 
 
-def fetch_rows(conn, sources, start=None, end=None, station_like=None, *, city=None, metric=None):
+def fetch_rows(conn, sources, start=None, end=None, station_like=None, *, city=None, metric=None, category=None):
     """Sinh ra dict từng dòng dữ liệu (đã join tên trạm, đổi epoch -> giờ VN)."""
     lo, hi = day_bounds(start, end)
-    where, params = _selection(list(sources or SOURCE_SHEETS), lo, hi, station_like, city, metric)
+    where, params = _selection(list(sources or SOURCE_SHEETS), lo, hi, station_like, city, metric, category)
     sql = f"""
         SELECT s.source, s.station, s.city, s.lat, s.lng,
                r.ts, r.metric, r.value, r.value_text
@@ -80,6 +83,8 @@ def _append(ws, row):
 def _matrix_sheets(wb, source, timestamps):
     """Repeat the station and coordinate columns in every time range."""
     coordinates = ["Tỉnh / Thành", "Vĩ độ", "Kinh độ"] if source == "vrain" else []
+    if source == "vgtb":
+        coordinates = ["Mã trạm / hồ", "Nhóm quan trắc", "Tỉnh / Thành"]
     time_capacity = MAX_COLUMNS - 3 - len(coordinates)
     title = SOURCE_SHEETS[source]
     for part, offset in enumerate(range(0, len(timestamps) or 1, time_capacity), start=1):
@@ -100,19 +105,19 @@ def _matrix_sheets(wb, source, timestamps):
         yield ws, times
 
 
-def _write_matrix(wb, conn, source, lo, hi, station_like, city, metric):
-    where, params = _selection([source], lo, hi, station_like, city, metric)
+def _write_matrix(wb, conn, source, lo, hi, station_like, city, metric, category):
+    where, params = _selection([source], lo, hi, station_like, city, metric, category)
     timestamps = timestamp_header(
         r["ts"] for r in conn.execute(f"SELECT DISTINCT r.ts {READINGS_JOIN} WHERE {where}", params)
     )
     sheets = list(_matrix_sheets(wb, source, timestamps))
     groups = conn.execute(
         f"""
-        SELECT s.id, s.station, s.city, s.lat, s.lng, r.metric
+        SELECT s.id, s.station, s.city, s.lat, s.lng, s.uuid, s.category, r.metric
         {READINGS_JOIN}
         WHERE {where}
         GROUP BY s.id, r.metric
-        ORDER BY vn_sort(s.city), vn_sort(s.station), vn_sort(r.metric), s.station, r.metric
+        ORDER BY vn_sort(s.city), vn_sort(s.station), vn_sort(r.metric), s.station, r.metric, s.id
         """,
         params,
     )
@@ -130,12 +135,14 @@ def _write_matrix(wb, conn, source, lo, hi, station_like, city, metric):
         count += len(values)
         labels = [group["station"], metric_label(group["metric"]), METRIC_UNITS.get(group["metric"], "")]
         coords = [group["city"], group["lat"], group["lng"]] if source == "vrain" else []
+        if source == "vgtb":
+            coords = [group["uuid"], CATEGORIES.get(group["category"]), group["city"]]
         for ws, times in sheets:
             _append(ws, [*labels, *(values.get(ts) for ts in times), *coords])
     return count
 
 
-def _write_info(wb, exported_at, counts, start, end, station_like, city, metric):
+def _write_info(wb, exported_at, counts, start, end, station_like, city, metric, category):
     info = wb.create_sheet("ThongTin")
     for row in (
         ["Thông tin xuất dữ liệu"],
@@ -145,6 +152,7 @@ def _write_info(wb, exported_at, counts, start, end, station_like, city, metric)
         ["Lọc trạm", station_like or "(tất cả)"],
         ["Lọc tỉnh / thành", city or "(tất cả)"],
         ["Lọc chỉ số", metric or "(tất cả)"],
+        ["Nhóm quan trắc", CATEGORIES.get(category, "(tất cả)")],
         [],
         ["Nguồn", "Số dòng"],
     ):
@@ -165,20 +173,28 @@ def _write_info(wb, exported_at, counts, start, end, station_like, city, metric)
     info.append(["BuonKuop giữ các mẫu gốc 15 phút và các mã LLMT/LLGS từ trang nguồn."])
 
 
-def build_workbook(sources=None, start=None, end=None, station_like=None, out_path=None, *, city=None, metric=None):
+def build_workbook(sources=None, start=None, end=None, station_like=None, out_path=None, *, city=None, metric=None, category=None):
     """Tạo file Excel. Trả về (đường dẫn, dict số quan trắc theo nguồn)."""
-    sources = [s for s in (sources or list(SOURCE_SHEETS)) if s in SOURCE_SHEETS] or list(SOURCE_SHEETS)
     lo, hi = day_bounds(start, end)
     exported_at = now_local()
     wb = Workbook(write_only=True)
     with closing(connect()) as conn:
         conn.create_function("vn_sort", 1, _sort_key, deterministic=True)
         conn.execute("BEGIN")
+        selected = [s for s in (sources or []) if s in SOURCE_SHEETS]
+        if not selected:
+            if category:
+                selected = [r[0] for r in conn.execute(
+                    "SELECT DISTINCT source FROM monitoring_stations WHERE category=? ORDER BY source", (category,))]
+            else:
+                selected = ["vrain", "buonkuop"]
+                if conn.execute("SELECT 1 FROM stations WHERE source='vgtb' LIMIT 1").fetchone():
+                    selected.append("vgtb")
         counts = {
-            source: _write_matrix(wb, conn, source, lo, hi, station_like, city, metric)
-            for source in dict.fromkeys(sources)
+            source: _write_matrix(wb, conn, source, lo, hi, station_like, city, metric, category)
+            for source in dict.fromkeys(selected)
         }
-    _write_info(wb, exported_at, counts, start, end, station_like, city, metric)
+    _write_info(wb, exported_at, counts, start, end, station_like, city, metric, category)
 
     destination = Path(out_path) if out_path else None
     parent = destination.parent if destination else EXPORT_DIR

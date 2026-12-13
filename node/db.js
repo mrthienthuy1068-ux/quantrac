@@ -195,12 +195,14 @@ function initDb({ forceReset = false, dbPath = config.DB_PATH } = {}) {
     }
     if (forceReset) {
       conn.exec(
+        "DROP VIEW IF EXISTS vgtb_catalog; DROP VIEW IF EXISTS monitoring_stations; DROP TABLE IF EXISTS station_profiles;" +
         "DROP TABLE IF EXISTS readings; DROP TABLE IF EXISTS stations; DROP TABLE IF EXISTS runs;" +
           "DROP TABLE IF EXISTS vrain_counters; DROP TABLE IF EXISTS vrain_hour_baselines;" +
           "DROP TABLE IF EXISTS vrain_interval_state; DROP TABLE IF EXISTS collector_state;"
       );
     }
     conn.exec(SCHEMA);
+    conn.exec(fs.readFileSync(path.join(__dirname, "../app/monitoring.sql"), "utf8"));
   } finally {
     conn.close();
   }
@@ -279,6 +281,15 @@ function upsertStations(conn, rows, { commit = true } = {}) {
     if (startedTx) conn.rollback();
     throw err;
   }
+}
+
+function setStationProfiles(conn, profiles) {
+  const stmt = conn.prepare(
+    `INSERT INTO station_profiles(station_id, category, display_name)
+     SELECT id, ?, ? FROM stations WHERE source=? AND station=?
+     ON CONFLICT(station_id) DO UPDATE SET category=excluded.category, display_name=excluded.display_name`
+  );
+  for (const profile of profiles) stmt.run(...profile);
 }
 
 function upsertReadings(conn, rows, runId = null, { commit = true } = {}) {
@@ -366,6 +377,7 @@ module.exports = {
   connect,
   initDb,
   upsertStations,
+  setStationProfiles,
   upsertReadings,
   nowUtcIso,
   logRun,

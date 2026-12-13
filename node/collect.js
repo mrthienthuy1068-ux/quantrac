@@ -4,10 +4,12 @@ const config = require("./config");
 const { connect, initDb, logRun, nowUtcIso, prune } = require("./db");
 const vrain = require("./collectors/vrain");
 const buonkuop = require("./collectors/buonkuop");
+const vgtb = require("./collectors/vgtb");
 
 const SOURCES = {
   vrain: (conn, opts) => vrain.collect(conn, opts),
   buonkuop: (conn, opts) => buonkuop.collect(conn, opts),
+  vgtb: (conn, opts) => vgtb.collect(conn, opts),
 };
 
 async function run({
@@ -19,7 +21,7 @@ async function run({
   initDb({ dbPath });
   const conn = connect(dbPath);
   const results = [];
-  const selected = sources && sources.length > 0 ? sources : Object.keys(collectors);
+  const selected = sources?.length ? sources : Object.keys(collectors).filter((s) => s !== "vgtb" || config.VGTB_CONFIG);
   try {
     for (const name of selected) {
       const collector = collectors[name];
@@ -82,7 +84,7 @@ function parseCliArgs(argv) {
       }
       sources.push(val);
     } else if (arg === "-h" || arg === "--help") {
-      console.log("Cách dùng: node node/collect.js [--source vrain|buonkuop] [--prune]");
+      console.log("Cách dùng: node node/collect.js [--source vrain|buonkuop|vgtb] [--prune]");
       process.exit(0);
     } else {
       throw new Error(`Tham số không hợp lệ: ${arg}`);

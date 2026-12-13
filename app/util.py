@@ -19,6 +19,11 @@ def fmt_ts(epoch):
     return datetime.fromtimestamp(int(epoch), TZINFO).strftime(FMT)
 
 
+def observation_ts(epoch):
+    stamp = datetime.fromtimestamp(int(epoch), TZINFO)
+    return stamp.strftime(FMT + ":%S" if stamp.second else FMT)
+
+
 def day_bounds(start=None, end=None):
     """'YYYY-MM-DD' -> (epoch đầu ngày, epoch cuối ngày). None = không giới hạn."""
     lo = int(datetime.combine(date.fromisoformat(start), datetime.min.time(), TZINFO).timestamp()) if start else 0

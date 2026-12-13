@@ -81,6 +81,10 @@ const config = {
     overrides.VRAIN_PROVINCE_FILTER = value;
   },
 
+  get VGTB_CONFIG() {
+    return process.env.VGTB_CONFIG ?? (process.env.VGTB_TOKEN?.trim() ? "api" : "");
+  },
+
   get WEB_HOST() {
     if (overrides.WEB_HOST !== undefined) return overrides.WEB_HOST;
     return process.env.QUANTRAC_HOST || "0.0.0.0";

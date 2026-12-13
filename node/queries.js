@@ -1,11 +1,12 @@
 "use strict";
 
+const config = require("./config");
 const { METRIC_UNITS, SOURCE_LABELS, metricLabel } = require("./metrics");
-const { dayBounds, fmtTs, nowLocalParts } = require("./util");
+const { dayBounds, observationTs: fmtTs, nowLocalParts } = require("./util");
 
 const HOURLY =
   "NOT (s.source='buonkuop' AND lower(s.station) LIKE 'ttv %' AND r.ts % 3600 != 0)";
-const JOIN = "FROM readings r JOIN stations s ON s.id=r.station_id";
+const JOIN = "FROM readings r JOIN monitoring_stations s ON s.id=r.station_id";
 const ORDER =
   "CASE s.source WHEN 'vrain' THEN 0 ELSE 1 END, vi_sort(s.city), vi_sort(s.station), s.id, r.metric, r.ts";
 
@@ -23,7 +24,7 @@ function likePattern(text) {
 function predicate(filters, { display = true } = {}) {
   const clauses = ["r.ts BETWEEN ? AND ?"];
   const params = [...dayBounds(filters.start, filters.end)];
-  for (const field of ["source", "city"]) {
+  for (const field of ["source", "city", "category"]) {
     const value = filters[field];
     if (value) {
       clauses.push(`s.${field}=?`);
@@ -44,7 +45,14 @@ function predicate(filters, { display = true } = {}) {
   return [clauses.join(" AND "), params];
 }
 
-function matrix(conn, filters, page = 1, pageSize = 25) {
+function displayNote(filters) {
+  if ((!filters.source || filters.source === "buonkuop") && (!filters.category || filters.category === "kttv")) {
+    return "Trạm TTV của Buôn Kuốp chỉ hiện mẫu đúng :00. Excel giữ đầy đủ các mẫu gốc.";
+  }
+  return "";
+}
+
+function matrix(conn, filters, page = 1, pageSize = 25, latest = false) {
   const [where, params] = predicate(filters);
   const grouped = `${JOIN} WHERE ${where} GROUP BY s.id,r.metric`;
   const counts = conn.get(
@@ -52,7 +60,7 @@ function matrix(conn, filters, page = 1, pageSize = 25) {
     ...params
   );
   const selected = conn.all(
-    `SELECT s.id AS station_id,s.station,s.source,s.city,r.metric ${grouped} ` +
+    `SELECT s.id AS station_id,s.station,s.source,s.city,s.category,s.uuid,r.metric ${grouped} ` +
       `ORDER BY ${ORDER} LIMIT ? OFFSET ?`,
     ...params,
     pageSize,
@@ -61,13 +69,13 @@ function matrix(conn, filters, page = 1, pageSize = 25) {
 
   const [lo, hi] = dayBounds(filters.start, filters.end);
   const times = new Set();
-  for (let ts = lo; ts <= hi; ts += 3600) {
-    times.add(fmtTs(ts));
+  if (!latest && filters.source !== "vgtb" && filters.category !== "irrigation") {
+    for (let ts = lo; ts <= hi; ts += 3600) times.add(fmtTs(ts));
   }
 
   const valuesStmt = conn.prepare(
     `SELECT r.ts,r.value,r.value_text ${JOIN} WHERE r.station_id=? AND r.metric=? ` +
-      `AND r.ts BETWEEN ? AND ? AND ${HOURLY} ORDER BY r.ts`
+      `AND r.ts BETWEEN ? AND ? AND ${HOURLY} ORDER BY r.ts ${latest ? "DESC LIMIT 2" : "ASC"}`
   );
 
   const groups = [];
@@ -96,7 +104,7 @@ function matrix(conn, filters, page = 1, pageSize = 25) {
     page_size: pageSize,
     from: filters.start,
     to: filters.end,
-    display_note: "KTTV chỉ hiện mẫu đúng :00; Excel giữ đầy đủ mẫu gốc, kể cả 15 phút.",
+    display_note: displayNote(filters),
   };
 }
 
@@ -107,7 +115,7 @@ function readingPage(conn, filters, limit, offset) {
   const rawTotal = conn.get(`SELECT COUNT(*) AS n ${JOIN} WHERE ${rawWhere}`, ...rawParams).n;
 
   const records = conn.all(
-    `SELECT s.id AS station_id,s.source,s.station,s.city,r.ts,r.metric,r.value,r.value_text ${JOIN} ` +
+    `SELECT s.id AS station_id,s.source,s.station,s.city,s.category,s.uuid,r.ts,r.metric,r.value,r.value_text ${JOIN} ` +
       `WHERE ${where} ORDER BY ${ORDER} LIMIT ? OFFSET ?`,
     ...params,
     limit,
@@ -119,6 +127,8 @@ function readingPage(conn, filters, limit, offset) {
     source: r.source,
     station: r.station,
     city: r.city,
+    category: r.category,
+    uuid: r.uuid,
     ts: fmtTs(r.ts),
     metric: metricLabel(r.metric),
     metric_code: r.metric,
@@ -133,12 +143,12 @@ function readingPage(conn, filters, limit, offset) {
     raw_total: rawTotal,
     limit,
     offset,
-    display_note: "KTTV chỉ hiện mẫu đúng :00; mọi mẫu 15 phút vẫn được lưu.",
+    display_note: displayNote(filters),
   };
 }
 
 function series(conn, stationId, metric, start, end) {
-  const station = conn.get("SELECT id,station,source,city FROM stations WHERE id=?", stationId);
+  const station = conn.get("SELECT id,station,source,city,category,uuid FROM monitoring_stations WHERE id=?", stationId);
   if (!station) return null;
 
   const [lo, hi] = dayBounds(start, end);
@@ -154,8 +164,8 @@ function series(conn, stationId, metric, start, end) {
   const values = new Map(records.map((r) => [r.ts, r]));
   const step = records.some((r) => r.ts % 3600 !== 0) ? 900 : 3600;
   const timeSet = new Set();
-  for (let ts = lo; ts <= hi; ts += step) {
-    timeSet.add(ts);
+  if (station.source !== "vgtb") {
+    for (let ts = lo; ts <= hi; ts += step) timeSet.add(ts);
   }
   for (const ts of values.keys()) {
     timeSet.add(ts);
@@ -212,6 +222,7 @@ function summary(conn, now = new Date()) {
 
     const age = totals.last !== null ? Math.max(0, Math.floor((nowEpoch - totals.last) / 60)) : null;
     let status = age === null ? "empty" : age > 120 ? "stale" : "ok";
+    if (source === "vgtb" && !config.VGTB_CONFIG && !lastRun && age === null) status = "unconfigured";
     if (lastRun && lastRun.status === "error") {
       status = "error";
     } else if (lastRun && lastRun.status === "running") {

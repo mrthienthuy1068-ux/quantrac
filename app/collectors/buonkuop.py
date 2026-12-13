@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 import httpx
 
 from ..config import BUONKUOP_URL, HTTP_UA, TZ
-from ..db import now_utc_iso, upsert_readings, upsert_stations
+from ..db import now_utc_iso, set_station_profiles, upsert_readings, upsert_stations
 
 SOURCE = "buonkuop"
 
@@ -141,7 +141,7 @@ def collect(conn, now=None, run_id=None):
     if not blocks:
         raise RuntimeError("Không tìm thấy khối trạm nào trong HTML nguồn")
 
-    rows, seen = [], set()
+    rows, seen, reservoirs = [], set(), set()
     for block in blocks:
         name_m = re.match(r"(.*?)</h5>", block, flags=re.S | re.I)
         if not name_m:
@@ -161,6 +161,8 @@ def collect(conn, now=None, run_id=None):
         header = [_clean(c) for c in re.findall(r"<th.*?</th>", trs[0], flags=re.S | re.I)]
         if not header:
             continue
+        if "MNH" in header:
+            reservoirs.add(station)
 
         for tr in trs[1:]:
             cells = [_clean(c) for c in re.findall(r"<td.*?</td>", tr, flags=re.S | re.I)]
@@ -245,22 +247,10 @@ def collect(conn, now=None, run_id=None):
     if not rows:
         raise RuntimeError("Không bóc được số liệu nào từ HTML nguồn")
 
-    changed = upsert_readings(conn, rows, run_id=run_id)
-    upsert_stations(
-        conn,
-        [
-            {
-                "source": SOURCE,
-                "station": s,
-                "lat": None,
-                "lng": None,
-                "city": None,
-                "address": None,
-                "uuid": None,
-                "extra": BUONKUOP_URL,
-                "updated_at": collected,
-            }
-            for s in sorted(seen)
-        ],
-    )
+    stations = [dict(source=SOURCE, station=s, lat=None, lng=None, city=None, address=None,
+                     uuid=None, extra=BUONKUOP_URL, updated_at=collected) for s in sorted(seen)]
+    with conn:
+        upsert_stations(conn, stations, commit=False)
+        set_station_profiles(conn, [("reservoir", None, SOURCE, s) for s in reservoirs])
+        changed = upsert_readings(conn, rows, run_id=run_id, commit=False)
     return changed

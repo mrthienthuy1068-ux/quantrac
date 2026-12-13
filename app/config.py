@@ -24,6 +24,8 @@ VRAIN_PROVINCE_FILTER = [x.strip() for x in os.environ.get("VRAIN_PROVINCE_FILTE
 # --- Nguồn 2: buonkuop.vn (thông số quan trắc hồ chứa thủy điện Srêpôk) ---
 BUONKUOP_URL = "https://buonkuop.vn:2016/pclb/quantrac.aspx"
 
+VGTB_CONFIG = os.environ.get("VGTB_CONFIG", "api" if os.environ.get("VGTB_TOKEN", "").strip() else "")
+
 # Web UI
 WEB_HOST = os.environ.get("QUANTRAC_HOST", "0.0.0.0")
 WEB_PORT = int(os.environ.get("QUANTRAC_PORT", "8088"))

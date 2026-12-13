@@ -22,6 +22,9 @@ def main():
         os.environ['QUANTRAC_DATA'] = data
         os.environ['QUANTRAC_USER'] = ''
         os.environ['QUANTRAC_PASS'] = ''
+        os.environ['VGTB_CONFIG'] = str(Path(__file__).parent / 'fixtures/vgtb/feeds.json')
+        from app.collectors import vgtb
+        from monitoring_browser import check_monitoring
         from datetime import timedelta
         import uvicorn
         from app.db import init_db, connect, upsert_readings
@@ -56,6 +59,7 @@ def main():
                 ('vrain' if index % 2 else 'buonkuop', stamp, stamp, 'error' if index % 7 == 0 else 'ok',
                  0 if index % 7 == 0 else 70, 'Lỗi kết nối thử nghiệm' if index % 7 == 0 else 'Đã lưu số liệu thử nghiệm'))
         conn.commit()
+        vgtb.collect(conn)
         conn.close()
         with socket.socket() as sock:
             sock.bind(('127.0.0.1', 0))
@@ -148,6 +152,7 @@ def main():
                     page.screenshot(path=str(shots / f'{width}.png'), full_page=True)
                     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'Page overflow at {width}px'
                     assert page.locator('#matrix-body .sticky-metric').first.evaluate("el => getComputedStyle(el).position") == 'sticky'
+                check_monitoring(page)
                 assert errors == [], errors
                 print(f'Browser checks passed: filters, pagination, charts, Excel, logs, errors, empty state, responsive 1440/1024/768/390. Screenshots: {shots}')
                 browser.close()

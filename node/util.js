@@ -52,6 +52,11 @@ function fmtTs(epoch) {
   return `${pad4(year)}-${pad2(month)}-${pad2(day)} ${pad2(hour)}:${pad2(minute)}`;
 }
 
+function observationTs(epoch) {
+  const seconds = new Date(epoch * 1000).getUTCSeconds();
+  return fmtTs(epoch) + (seconds ? ":" + pad2(seconds) : "");
+}
+
 function dayBounds(start = null, end = null) {
   let lo = 0;
   if (start) {
@@ -140,6 +145,7 @@ module.exports = {
   VN_OFFSET_MS,
   toEpoch,
   fmtTs,
+  observationTs,
   dayBounds,
   nowLocalParts,
   nowLocalIso,

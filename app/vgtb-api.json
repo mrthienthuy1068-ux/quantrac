@@ -1,0 +1,26 @@
+{
+  "base": "https://vgtb.thientaivietnam.com/api/v1/",
+  "kttv": "kttv/matrix",
+  "collections": {"reservoir": "reservoirs", "irrigation": "irrigation-reservoirs"},
+  "metrics": {
+    "reservoir": {
+      "water_level_m": "muc_nuoc_ho",
+      "storage_million_m3": "dung_tich_ho",
+      "inflow_m3s": "q_den",
+      "free_spill_m3s": "q_tran_tu_do",
+      "gated_release_m3s": "q_qua_cua_xa",
+      "turbine_flow_m3s": "q_thuy_dien",
+      "maintenance_flow_m3s": "q_xa_duy_tri_dt",
+      "downstream_flow_m3s": "q_ve_ha_du",
+      "dam_rain_mm": "luong_mua_tai_dap",
+      "downstream_level_m": "muc_nuoc_tram_hoi_khach"
+    },
+    "irrigation": {
+      "water_level_m": "muc_nuoc",
+      "storage_million_m3": "dung_tich",
+      "storage_percent": "tiledungtichtdsotk",
+      "inflow_m3s": "q_den",
+      "outflow_m3s": "q_xa"
+    }
+  }
+}

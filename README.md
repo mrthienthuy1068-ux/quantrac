@@ -1,6 +1,6 @@
-# Quan trắc thủy văn — Vrain & Buôn Kuốp
+# Quan trắc thủy văn và hồ chứa
 
-Ứng dụng thu thập số liệu Vrain (`data.vrain.vn`) và Buôn Kuốp (`buonkuop.vn:2016`), lưu SQLite, xem qua web và xuất Excel. Kho mã này hỗ trợ **hai tùy chọn chạy độc lập** dùng chung một giao diện tĩnh ([`app/static/`](app/static/)) và cùng cấu trúc cơ sở dữ liệu `data/quantrac.db`:
+Ứng dụng thu thập số liệu Vrain, Buôn Kuốp và Vu Gia – Thu Bồn (VGTB), lưu SQLite, tra cứu qua web và xuất Excel. Hai tùy chọn chạy dùng chung [giao diện web](app/static/) và cơ sở dữ liệu `data/quantrac.db`.
 
 - **Tùy chọn A — Python (`app/`):** phù hợp server Linux / VPS truyền thống với `systemd`.
 - **Tùy chọn B — Node.js (`index.js`, `node/`):** phù hợp nền tảng chạy ứng dụng Node.js như **[BotKeep Cloud](https://botkeep.cloud/app)** (tích hợp sẵn bộ lập lịch cron trong tiến trình, không cần `systemd`).
@@ -44,7 +44,7 @@ cd ~/quantrac
 TZ=Asia/Ho_Chi_Minh .venv/bin/python -m app.export_daily  # xuất ngày hôm qua vào data/excel/
 ```
 
-Web chỉ hiển thị mẫu KTTV đúng phút `:00`; các mẫu gốc 15 phút vẫn được lưu và xuất Excel.
+Với các trạm TTV của Buôn Kuốp, bảng web hiển thị mẫu đúng phút `:00`. Excel giữ các mẫu gốc 15 phút.
 
 ### 3. Tự chạy Python với systemd (tùy chọn)
 
@@ -118,16 +118,58 @@ node node/export-daily.js 2026-12-06
 
 ---
 
+## Nguồn Vu Gia – Thu Bồn (VGTB)
+
+Đặt `VGTB_TOKEN` bằng Bearer token được cấp quyền đọc dữ liệu VGTB. Cả Python và Node.js sẽ tự thêm VGTB vào lịch thu thập và lấy JSON trực tiếp qua HTTPS. Để chạy ngay một lượt, dùng `python -m app.collect --source vgtb` hoặc `npm run collect -- --source vgtb`. [Trang quan trắc VGTB](https://vgtb.thientaivietnam.com/kttv-monitoring)
+
+Địa chỉ gốc là `https://vgtb.thientaivietnam.com/api/v1/`. Các truy vấn đã được đối chiếu với ba màn hình của VGTB.
+
+| Dữ liệu | Đường dẫn GET | Nội dung |
+| --- | --- | --- |
+| Thủy văn KTTV | `kttv/matrix?from_date=YYYY-MM-DD&to_date=YYYY-MM-DD&frequency=1h` | Một dòng mỗi trạm, mực nước (m) theo giờ Việt Nam, mã trạm, sông, tỉnh và ba ngưỡng báo động |
+| Hồ thủy điện | `reservoirs` và `reservoirs/observations/matrix` | Danh mục hồ, thời điểm đo gần nhất, mực nước, dung tích, lưu lượng đến và các thành phần xả |
+| Hồ thủy lợi | `irrigation-reservoirs` và `irrigation-reservoirs/observations/matrix` | Danh mục hồ, huyện, mực nước, dung tích, % dung tích thiết kế và lưu lượng đến/xả |
+| Chuỗi theo ngày của từng hồ | `reservoirs/{id}/observations?date=YYYY-MM-DD` hoặc `irrigation-reservoirs/{id}/observations?date=YYYY-MM-DD` | `id` là ID trong danh mục, phản hồi có mảng `items` |
+
+Ứng dụng lấy ma trận KTTV từng ngày và mẫu mới nhất của các hồ. Với hồ có số liệu ngày hiện tại, lần đầu hoặc khi thiếu hơn một giờ, ứng dụng đọc thêm chuỗi của ngày đó. Hồ chỉ có mẫu cũ vẫn giữ nguyên thời điểm gốc. Bảng số liệu dùng các trường thực đo và giữ giá trị thiếu. Các cột dự kiến 12 giờ, các ô KTTV có dấu sao và mốc tương lai được loại khỏi số đo. Mở **Danh mục trạm và hồ Vu Gia – Thu Bồn** để xem cả các hồ chưa có mẫu, lọc theo khu vực và tra ngưỡng mực nước nguồn công bố.
+
+### Cấu hình tệp hoặc nguồn đọc riêng
+
+Trên BotKeep, đặt biến môi trường trong cấu hình ứng dụng. Với systemd, đặt biến trong `~/quantrac/web.env`.
+
+- `VGTB_CONFIG=api` chọn đồng bộ trực tiếp. Đây là chế độ mặc định khi đã đặt `VGTB_TOKEN`. Nếu API trả về HTTP 401 hoặc 403, lượt thu thập báo lỗi để người vận hành kiểm tra lại token và quyền đọc.
+- Để nhập ngoại tuyến, đặt `VGTB_CONFIG` thành đường dẫn đến bản chụp JSON dạng `vgtb-api-v1` hoặc tệp ánh xạ dùng trường `file`. Nhập từ tệp chỉ cần quyền đọc tệp.
+- Đặt `VGTB_CONFIG` thành chuỗi rỗng để tắt lịch thu thập VGTB.
+
+Ví dụ sau minh họa cách ánh xạ **một tệp xuất của người vận hành**. Thay tên cột và đường dẫn danh sách theo mẫu dữ liệu thực được cấp.
+
+```json
+{
+  "kttv": {
+    "file": "tram.json",
+    "records": "data.stations",
+    "fields": {"id": "ma", "name": "ten", "time": "thoi_diem_do", "city": "tinh"},
+    "metrics": {"water_level_m": "muc_nuoc_met", "discharge_m3s": "luu_luong_m3_giay"}
+  }
+}
+```
+
+- Mỗi khóa `kttv`, `reservoir`, `irrigation` khai báo một nhóm. Đường dẫn `file` được tính từ thư mục chứa tệp cấu hình. Để đọc API, thay `file` bằng `url` chứa địa chỉ HTTPS chính thức. Ứng dụng gửi `VGTB_TOKEN` đến máy chủ VGTB. Với máy chủ khác, chỉ bật `"bearer": true` nếu token được cấp cho địa chỉ đó.
+- `records` là đường dẫn đến danh sách. Bỏ trường này nếu JSON gốc đã là một mảng. Mỗi bản ghi cần mã, tên, thời điểm và ít nhất một cột chỉ tiêu đã ánh xạ. `city` là tùy chọn. Mã được lưu theo nhóm, nên hai trạm trùng tên hoặc hai nhóm dùng cùng một mã vẫn có chuỗi số liệu riêng.
+- Thời điểm dùng ISO, ví dụ `2026-12-07T01:15:10Z` hoặc `2026-12-07 08:15:10`. Giờ thiếu múi giờ được hiểu theo giờ Việt Nam. Dữ liệu được lưu đến giây. Ánh xạ các cột theo đúng đơn vị trong [danh mục chỉ tiêu](app/monitoring.json). Giá trị `null` là một mẫu thiếu, số 0 là một phép đo.
+- Chạy riêng một lượt bằng `npm run collect -- --source vgtb` hoặc `python -m app.collect --source vgtb`. Có thể chạy lại một tệp để cập nhật số đo đã hiệu chỉnh. Mỗi lượt chỉ ghi sau khi đọc thành công toàn bộ nhóm đã cấu hình.
+
 ## Sử dụng giao diện
 
-- **Dữ liệu quan trắc:** lọc nguồn, tỉnh/thành, tên trạm và chỉ tiêu; chọn nhanh hôm nay, hôm qua, 7 hoặc 30 ngày. Ngày mặc định được tính theo giờ Việt Nam, không phụ thuộc múi giờ máy chủ.
+- Trong **Dữ liệu quan trắc**, chọn **Thủy văn (KTTV)**, **Hồ chứa**, **Hồ thủy lợi** hoặc **Tất cả**. Có thể lọc tiếp theo nguồn, tỉnh/thành, tên trạm/hồ, chỉ tiêu và ngày theo giờ Việt Nam.
+- **Mới nhất trong kỳ** hiển thị thời điểm, giá trị và chênh lệch giữa hai mẫu liền nhau của từng trạm và chỉ tiêu trong khoảng đã chọn. **Theo thời gian** hiển thị bảng diễn biến. Ô chênh lệch để trống bằng dấu gạch khi thiếu một trong hai giá trị.
 - Bấm **Áp dụng** sau khi đổi bộ lọc. Bảng, biểu đồ và Excel sử dụng cùng bộ lọc đã áp dụng. Tên trạm là tìm kiếm chứa chuỗi; ký tự `%` và `_` được hiểu đúng là ký tự trong tên.
 - Mỗi trang chứa 25 nhóm trạm/chỉ tiêu, với đầy đủ số đo trong khoảng ngày đã chọn. Bảng hiển thị 24 mốc thời gian mỗi lượt; dùng nút khoảng trước/tiếp để xem các mốc còn lại. API giới hạn mỗi lần xem/xuất qua web tối đa 31 ngày, không âm thầm cắt bớt dữ liệu.
 - Bấm tên trạm trong bảng để mở biểu đồ của chỉ tiêu tương ứng và bảng số liệu chi tiết. Giá trị thiếu được giữ trống, không chuyển thành số 0 và không nối đường biểu đồ qua khoảng thiếu.
 - **Nhật ký thu thập:** lọc nguồn và kết quả, xem thời điểm bắt đầu/kết thúc, số dòng thay đổi và thông báo. Đây là nhật ký tác vụ thu thập; nút **Làm mới** chỉ tải lại dữ liệu đã lưu.
 - **Tự cập nhật** làm mới dữ liệu đang xem và trạng thái mỗi 60 giây; có thể tắt. Tab bị ẩn sẽ ngừng gửi yêu cầu tự động.
 
-Trạng thái của hai nguồn được tính riêng: có lỗi, đang chạy, chưa có số liệu, chậm cập nhật (số liệu mới nhất quá 120 phút hoặc lần chạy treo quá 15 phút), hoặc đã cập nhật. Tổng dòng và tổng trạm ở phần trạng thái là thống kê toàn bộ dữ liệu lưu trữ, không phải bộ lọc bảng. `/health` chỉ xác nhận tiến trình web đang trả lời; theo dõi tình trạng nguồn tại `/api/summary`.
+Trang hiển thị trạng thái riêng cho từng nguồn. VGTB hiển thị **Chưa cấu hình** khi chưa có cấu hình, dữ liệu hoặc lượt thu thập. Số đo gần nhất quá 120 phút hoặc lượt chạy treo quá 15 phút được đánh dấu trễ. Tổng dòng và tổng trạm là thống kê toàn bộ dữ liệu lưu trữ. Xem trạng thái nguồn tại `/api/summary`.
 
 ## Dữ liệu và Excel
 

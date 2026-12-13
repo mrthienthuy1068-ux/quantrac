@@ -7,9 +7,9 @@ const express = require("express");
 const config = require("./config");
 const { connect } = require("./db");
 const { buildWorkbook } = require("./excel");
-const { METRIC_LABELS, METRIC_UNITS, SOURCE_LABELS } = require("./metrics");
+const { CAPABILITIES, CATEGORIES, METRIC_LABELS, METRIC_UNITS, SOURCE_LABELS } = require("./metrics");
 const queries = require("./queries");
-const { dateRange, nowLocalIso } = require("./util");
+const { dateRange, nowLocalIso, observationTs } = require("./util");
 
 const PUBLIC_DIR = path.resolve(__dirname, "..", "app", "static");
 
@@ -98,6 +98,12 @@ function validMetric(metric) {
   return metric || null;
 }
 
+function parseCategory(query) {
+  const category = parseStringOpt(query.category, 200);
+  if (category && !Object.hasOwn(CATEGORIES, category)) throw new HttpError(400, "Nhóm quan trắc không hợp lệ");
+  return category;
+}
+
 function parseFilters(query) {
   const source = validSource(parseStringOpt(query.source, 200));
   const metric = validMetric(parseStringOpt(query.metric, 200));
@@ -112,7 +118,7 @@ function parseFilters(query) {
   } catch (err) {
     throw new HttpError(400, err.message);
   }
-  return { start, end, source, city, station, metric };
+  return { start, end, source, city, station, metric, category: parseCategory(query) };
 }
 
 function withDb(handler) {
@@ -181,7 +187,9 @@ function createApp({ publicDir = PUBLIC_DIR } = {}) {
       const f = parseFilters(req.query);
       const page = parseIntParam(req.query.page, 1, { min: 1, max: 10 ** 9, name: "page" });
       const pageSize = parseIntParam(req.query.page_size, 25, { min: 1, max: 100, name: "page_size" });
-      res.json(queries.matrix(conn, f, page, pageSize));
+      const mode = parseStringOpt(req.query.mode, 20) || "history";
+      if (!["history", "latest"].includes(mode)) throw new HttpError(422, "Chế độ xem không hợp lệ");
+      res.json(queries.matrix(conn, f, page, pageSize, mode === "latest"));
     })
   );
 
@@ -222,11 +230,15 @@ function createApp({ publicDir = PUBLIC_DIR } = {}) {
       const q = parseStringOpt(req.query.q, 200);
       const limit = parseIntParam(req.query.limit, 200, { min: 1, max: 500, name: "limit" });
 
-      let sql = "SELECT id,source,station,city FROM stations WHERE 1=1";
+      let sql = "SELECT id,source,station,city,category,uuid FROM monitoring_stations WHERE 1=1";
+      if (source === "vgtb") {
+        sql = "SELECT id,source,station,city,category,uuid,basin,river,district,bd1,bd2,bd3,normal_level,last_epoch FROM vgtb_catalog WHERE 1=1";
+      }
       const params = [];
       for (const [field, value] of [
         ["source", source],
         ["city", city],
+        ["category", parseCategory(req.query)],
       ]) {
         if (value) {
           sql += ` AND ${field}=?`;
@@ -238,7 +250,14 @@ function createApp({ publicDir = PUBLIC_DIR } = {}) {
         params.push(queries.likePattern(q));
       }
       sql += " ORDER BY source,vi_sort(city),vi_sort(station),station LIMIT ?";
-      res.json(conn.all(sql, ...params, limit));
+      const items = conn.all(sql, ...params, limit);
+      if (source === "vgtb") {
+        for (const item of items) {
+          item.last_ts = item.last_epoch === null ? null : observationTs(item.last_epoch);
+          delete item.last_epoch;
+        }
+      }
+      res.json(items);
     })
   );
 
@@ -248,15 +267,20 @@ function createApp({ publicDir = PUBLIC_DIR } = {}) {
     withDb((req, res, conn) => {
       const source = validSource(parseStringOpt(req.query.source, 200));
       const city = parseStringOpt(req.query.city, 200);
+      const category = parseCategory(req.query);
       let where = "1=1";
       const params = [];
       if (source) {
         where += " AND s.source=?";
         params.push(source);
       }
+      if (category) {
+        where += " AND s.category=?";
+        params.push(category);
+      }
       const cities = conn
         .all(
-          `SELECT DISTINCT s.city FROM stations s WHERE ${where} AND s.city IS NOT NULL AND s.city!='' ORDER BY vi_sort(s.city), s.city`,
+          `SELECT DISTINCT s.city FROM monitoring_stations s WHERE ${where} AND s.city IS NOT NULL AND s.city!='' ORDER BY vi_sort(s.city), s.city`,
           ...params
         )
         .map((r) => r.city);
@@ -266,18 +290,28 @@ function createApp({ publicDir = PUBLIC_DIR } = {}) {
         params.push(city);
       }
 
-      let activeSources = source ? new Set([source]) : new Set(Object.keys(SOURCE_LABELS));
+      const available = Object.keys(SOURCE_LABELS).filter((s) =>
+        !category || s === "vgtb" || Object.hasOwn(CAPABILITIES[s], category));
+      let activeSources = new Set(source ? [source] : available);
       if (city) {
         activeSources = new Set(
-          conn.all(`SELECT DISTINCT s.source FROM stations s WHERE ${where}`, ...params).map((r) => r.source)
+          conn.all(`SELECT DISTINCT s.source FROM monitoring_stations s WHERE ${where}`, ...params).map((r) => r.source)
         );
       }
 
-      const ids = Object.keys(METRIC_LABELS).filter((m) =>
-        activeSources.has(m.startsWith("rain_") ? "vrain" : "buonkuop")
-      );
+      const known = new Set();
+      for (const s of activeSources) {
+        for (const [group, metrics] of Object.entries(CAPABILITIES[s] || {})) {
+          if (!category || category === group) metrics.forEach((m) => known.add(m));
+        }
+      }
+      if (activeSources.has("vgtb")) {
+        const observed = conn.all(`SELECT DISTINCT r.metric ${queries.JOIN} WHERE s.source='vgtb' AND ${where}`, ...params);
+        observed.forEach((r) => known.add(r.metric));
+      }
+      const ids = Object.keys(METRIC_LABELS).filter((m) => known.has(m));
       res.json({
-        cities,
+        cities, sources: available,
         metrics: ids.map((id) => ({ id, label: METRIC_LABELS[id], unit: METRIC_UNITS[id] })),
       });
     })
@@ -334,7 +368,7 @@ function createApp({ publicDir = PUBLIC_DIR } = {}) {
         filters.end,
         filters.station,
         null,
-        { city: filters.city, metric: filters.metric }
+        { city: filters.city, metric: filters.metric, category: filters.category }
       ));
     } catch (err) {
       console.error("Excel export failed:", err);

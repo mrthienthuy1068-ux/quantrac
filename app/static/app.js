@@ -13,7 +13,12 @@ const localTime = new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh
 const sources = {
   vrain: { name: "Vrain", kind: "Mạng đo mưa", icon: "cloud-rain" },
   buonkuop: { name: "Buôn Kuốp", kind: "Hồ chứa Srêpôk", icon: "water" },
+  vgtb: { name: "Vu Gia – Thu Bồn", kind: "Quan trắc lưu vực", icon: "water",
+    url: "https://vgtb.thientaivietnam.com/kttv-monitoring" },
 };
+const categoryNames = Object.fromEntries([...document.querySelectorAll("input[name=category]")].map(
+  (input) => [input.value, input.parentElement.textContent.trim()],
+));
 const statusLabels = {
   ok: "Đã cập nhật",
   stale: "Dữ liệu trễ",
@@ -22,6 +27,7 @@ const statusLabels = {
   empty: "Chưa có dữ liệu",
   pending: "Đang tải",
   unavailable: "Mất kết nối",
+  unconfigured: "Chưa cấu hình",
 };
 const runLabels = { ok: "Thành công", error: "Có lỗi", running: "Đang chạy" };
 
@@ -30,7 +36,7 @@ const requests = new Map();
 const state = {
   view: "",
   applied: null,
-  matrix: { data: null, page: 1, pageSize: 25, offset: 0, loading: false },
+  matrix: { data: null, page: 1, pageSize: 25, offset: 0, loading: false, mode: "history" },
   logs: { data: null, page: 1, pageSize: 20, loading: false },
   optionsLoading: false,
   optionsError: "",
@@ -38,6 +44,7 @@ const state = {
   refreshing: false,
   exporting: false,
   detail: null,
+  catalog: [],
   timer: null,
   lastRefresh: 0,
 };
@@ -93,10 +100,14 @@ function shortDay(day, withYear = false) {
   return date + "/" + month + (withYear ? "/" + year : "");
 }
 
+function formatObservationTime(value) {
+  return value ? value.slice(11) + " · " + shortDay(value, true) : MISSING;
+}
+
 function formatTime(value) {
   if (!value) return MISSING;
   if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(value)) {
-    return value.slice(11, 16) + " · " + shortDay(value, true);
+    return value.slice(11) + " · " + shortDay(value, true);
   }
   // Legacy run logs used offset-less UTC timestamps.
   const iso = value.replace(" ", "T");
@@ -178,14 +189,24 @@ function renderSummary(unavailable = false) {
     const mark = element("div", "source-card-icon");
     mark.append(icon(source.icon));
     const label = element("div");
-    label.append(element("h3", "", source.name), element("p", "source-kind", source.kind));
+    const title = element("h3", "", source.name);
+    if (source.url) {
+      const link = element("a", "source-link", source.name);
+      link.href = source.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.setAttribute("aria-label", "Mở trang quan trắc " + source.name + " trong thẻ mới");
+      link.append(icon("external"));
+      title.replaceChildren(link);
+    }
+    label.append(title, element("p", "source-kind", source.kind));
     header.append(mark, label, statusBadge(status, statusLabels[status] || statusLabels.unavailable));
 
     const metrics = element("dl", "source-metrics");
     const summaryValues = [
       ["Số trạm", formatNumber(result?.stations), ""],
       ["Dòng đã lưu", formatNumber(result?.rows), ""],
-      ["Mẫu gần nhất", formatTime(result?.last_ts), "source-latest"],
+      ["Mẫu gần nhất", formatObservationTime(result?.last_ts), "source-latest"],
     ];
     for (const [title, value, className] of summaryValues) {
       const detail = element("div");
@@ -220,7 +241,8 @@ function loadSummary() {
 }
 
 function filterDraft() {
-  return Object.fromEntries(Object.entries(controls).map(([key, node]) => [key, key === "station" ? node.value.trim() : node.value]));
+  const fields = Object.fromEntries(Object.entries(controls).map(([key, node]) => [key, key === "station" ? node.value.trim() : node.value]));
+  return { ...fields, category: get("data-filters").elements.category.value };
 }
 
 function syncFilterState() {
@@ -243,15 +265,17 @@ function setOptions(select, label, options) {
 }
 
 function loadOptions() {
-  const { source, city } = filterDraft();
+  const { source, city, category } = filterDraft();
   state.optionsLoading = true;
   controls.city.disabled = controls.city.options.length <= 1;
   controls.metric.disabled = true;
   syncFilterState();
   return request("options", async (signal) => {
     try {
-      const options = await api("/api/filters", { source, city }, signal);
+      const options = await api("/api/filters", { source, city, category }, signal);
       if (signal.aborted) return;
+      setOptions(controls.source, "Tất cả nguồn", options.sources.map((key) => [key, sources[key].name]));
+      if (source && !controls.source.value) return loadOptions();
       setOptions(controls.city, "Tất cả địa phương", options.cities.map((name) => [name, name]));
       setOptions(controls.metric, "Tất cả chỉ tiêu", options.metrics.map(({ id, label, unit }) => [id, label + (unit ? " (" + unit + ")" : "")]));
       controls.city.disabled = false;
@@ -310,7 +334,69 @@ function setPageControls(kind, total, groupsOnPage) {
 }
 
 function stationLocation(group) {
-  return [sources[group.source]?.name || group.source, group.city].filter(Boolean).join(" · ");
+  return [sources[group.source]?.name || group.source, group.source === "vgtb" && group.uuid,
+    categoryNames[group.category], group.city].filter(Boolean).join(" · ");
+}
+
+function siteArea(site) {
+  return site.river || site.district || site.basin || "";
+}
+
+function renderCatalog() {
+  const area = get("catalog-area").value;
+  const sites = state.catalog.filter((site) => !area || siteArea(site) === area);
+  const rows = document.createDocumentFragment();
+  for (const site of sites) {
+    const row = element("tr");
+    const name = element("td", "", site.station);
+    name.append(element("small", "", site.uuid));
+    const levels = [["BĐ1", site.bd1], ["BĐ2", site.bd2], ["BĐ3", site.bd3], ["MNDBT", site.normal_level]]
+      .filter(([, value]) => Number.isFinite(value)).map(([label, value]) => label + " " + formatNumber(value) + " m");
+    row.append(name, element("td", "", categoryNames[site.category]), element("td", "", siteArea(site) || MISSING),
+      element("td", "", levels.join(" · ") || MISSING), element("td", "", site.last_ts ? formatObservationTime(site.last_ts) : "Chưa có số liệu"));
+    rows.append(row);
+  }
+  get("catalog-body").replaceChildren(rows);
+  get("catalog-count").textContent = sites.length + " trạm / hồ · " + sites.filter((s) => s.last_ts).length + " có số liệu đã lưu";
+}
+
+function loadCatalog() {
+  const panel = get("site-catalog");
+  const { source, city, category, station } = state.applied;
+  panel.hidden = Boolean(source && source !== "vgtb");
+  cancel("catalog");
+  if (!panel.open || panel.hidden || state.view !== "data") return;
+  get("catalog-count").textContent = "Đang tải danh mục…";
+  return request("catalog", async (signal) => {
+    try {
+      const sites = await api("/api/stations", { source: "vgtb", category, city, q: station, limit: 500 }, signal);
+      if (signal.aborted) return;
+      state.catalog = sites;
+      const areas = [...new Set(sites.map(siteArea).filter(Boolean))].sort((a, b) => a.localeCompare(b, "vi"));
+      setOptions(get("catalog-area"), "Tất cả khu vực", areas.map((area) => [area, area]));
+      renderCatalog();
+    } catch (error) {
+      if (signal.aborted) return;
+      state.catalog = [];
+      renderCatalog();
+      get("catalog-count").textContent = errorText("Không tải được danh mục.", error);
+    }
+  });
+}
+
+function latestCells(row, values) {
+  const times = Object.keys(values).sort();
+  const ts = times.at(-1);
+  const previousTs = times.at(-2);
+  const latest = values[ts];
+  const previous = values[previousTs];
+  const lastValue = element("td", "latest-value", formatNumber(latest.value));
+  if (latest.text) lastValue.title = latest.text;
+  if (latest.text?.startsWith("Xu thế: ")) lastValue.append(element("small", "", latest.text));
+  const change = Number.isFinite(latest.value) && Number.isFinite(previous?.value) ? latest.value - previous.value : null;
+  row.append(element("td", "", formatObservationTime(ts)), lastValue,
+    element("td", "", previous ? formatObservationTime(previousTs) : MISSING),
+    element("td", "latest-value", (change > 0 ? "+" : "") + formatNumber(change)));
 }
 
 function renderMatrix() {
@@ -318,15 +404,22 @@ function renderMatrix() {
   const data = matrix.data;
   const hasRows = Boolean(data?.groups.length);
   get("matrix-scroll").hidden = !hasRows;
-  get("time-navigation").hidden = !hasRows;
+  const latest = matrix.mode === "latest";
+  get("time-navigation").hidden = !hasRows || latest;
+  get("matrix-table").classList.toggle("latest-table", latest);
+  get("matrix-table").caption.textContent = latest ? "Mẫu mới nhất và chênh lệch so với mẫu liền trước trong kỳ" : "Số liệu theo trạm, chỉ tiêu và thời điểm (giờ Việt Nam)";
   setPageControls("matrix", data?.total_groups ?? 0, data?.groups.length ?? 0);
   if (!data) return;
 
   const range = shortDay(data.from, true) + (data.from === data.to ? "" : " – " + shortDay(data.to, true));
-  get("matrix-meta").textContent = range + " · " + formatNumber(data.total_groups) + " nhóm trạm–chỉ tiêu · " + formatNumber(data.total_readings) + " mẫu";
-  if (data.display_note) get("display-note").textContent = data.display_note;
+  get("matrix-meta").textContent = (state.applied.category ? categoryNames[state.applied.category] + " · " : "") + range + " · " + formatNumber(data.total_groups) + " nhóm trạm–chỉ tiêu · " + formatNumber(data.total_readings) + " mẫu";
+  get("display-note").textContent = data.display_note || "";
   if (!hasRows) {
-    showEmpty("matrix-state", "Không có số liệu", "Chọn khoảng ngày hoặc bộ lọc khác.");
+    const needsVgtb = state.applied.source === "vgtb" || state.applied.category === "irrigation";
+    const detail = needsVgtb && state.summary?.vgtb?.status === "unconfigured"
+      ? "Nguồn Vu Gia – Thu Bồn chưa được cấu hình."
+      : "Chọn khoảng ngày hoặc bộ lọc khác.";
+    showEmpty("matrix-state", "Không có số liệu", detail);
     return;
   }
 
@@ -338,22 +431,28 @@ function renderMatrix() {
   const first = times[0];
   const last = times.at(-1);
   get("time-range").textContent = first && last
-    ? first.slice(11, 16) + " " + shortDay(first) + " – " + last.slice(11, 16) + " " + shortDay(last)
+    ? first.slice(11) + " " + shortDay(first) + " – " + last.slice(11) + " " + shortDay(last)
     : MISSING;
   get("time-prev").disabled = matrix.loading || matrix.offset === 0;
   get("time-next").disabled = matrix.loading || matrix.offset === lastOffset;
 
   const days = element("tr");
   const hours = element("tr");
-  const stationHeading = element("th", "sticky-station", "Trạm quan trắc");
+  const stationHeading = element("th", "sticky-station", "Trạm / hồ");
   const metricHeading = element("th", "sticky-metric", "Chỉ tiêu");
   for (const heading of [stationHeading, metricHeading]) {
     heading.scope = "col";
-    heading.rowSpan = 2;
+    heading.rowSpan = latest ? 1 : 2;
     days.append(heading);
   }
   let dayHeader;
-  times.forEach((ts, index) => {
+  if (latest) {
+    for (const label of ["Thời điểm đo", "Giá trị", "Thời điểm trước", "Chênh lệch"]) {
+      const th = element("th", "", label);
+      th.scope = "col";
+      days.append(th);
+    }
+  } else times.forEach((ts, index) => {
     const startsDay = index === 0 || ts.slice(0, 10) !== times[index - 1].slice(0, 10);
     if (startsDay) {
       dayHeader = element("th", "day-start", shortDay(ts, true));
@@ -362,11 +461,11 @@ function renderMatrix() {
     } else {
       dayHeader.colSpan += 1;
     }
-    const hour = element("th", startsDay ? "hour-header day-start" : "hour-header", ts.slice(11, 16));
+    const hour = element("th", startsDay ? "hour-header day-start" : "hour-header", ts.slice(11));
     hour.scope = "col";
     hours.append(hour);
   });
-  get("matrix-head").replaceChildren(days, hours);
+  get("matrix-head").replaceChildren(...(latest ? [days] : [days, hours]));
 
   const active = document.activeElement?.closest(".station-button")?.dataset;
   const body = document.createDocumentFragment();
@@ -389,7 +488,8 @@ function renderMatrix() {
     metric.append(element("span", "metric-label", group.metric_label));
     if (group.unit) metric.append(element("small", "", group.unit));
     row.append(station, metric);
-    times.forEach((ts, index) => {
+    if (latest) latestCells(row, group.values);
+    else times.forEach((ts, index) => {
       const reading = group.values[ts];
       const missing = !Number.isFinite(reading?.value);
       const classes = ["reading"];
@@ -428,7 +528,7 @@ function loadMatrix(page = state.matrix.page, reset = false) {
   return request("matrix", async (signal) => {
     let resetScroll = false;
     try {
-      const filters = { ...state.applied, page, page_size: matrix.pageSize };
+      const filters = { ...state.applied, page, page_size: matrix.pageSize, mode: matrix.mode };
       let result = await api("/api/matrix", filters, signal);
       const limit = Math.max(1, Math.ceil(result.total_groups / result.page_size));
       if (page > limit && !signal.aborted) result = await api("/api/matrix", { ...filters, page: limit }, signal);
@@ -536,8 +636,12 @@ function loadLogs(page = state.logs.page, reset = false) {
 }
 
 function chartDomain(values, rain) {
-  let lower = Math.min(...values);
-  let upper = Math.max(...values);
+  let lower = Infinity;
+  let upper = -Infinity;
+  for (const value of values) {
+    lower = Math.min(lower, value);
+    upper = Math.max(upper, value);
+  }
   if (rain) lower = Math.min(0, lower);
   if (lower === upper) {
     const padding = Math.max(Math.abs(lower) * 0.01, 1);
@@ -560,7 +664,10 @@ function renderChart(series, values) {
   const top = 24;
   const bottom = 196;
   const step = (right - left) / Math.max(points.length, 1);
-  const x = (index) => left + (index + 0.5) * step;
+  const stamps = points.map((point) => Date.parse(point.ts.replace(" ", "T") + "+07:00"));
+  const duration = stamps.at(-1) - stamps[0];
+  const x = (index) => duration
+    ? left + step / 2 + (right - left - step) * (stamps[index] - stamps[0]) / duration : (left + right) / 2;
   const y = (value) => bottom - (bottom - top) * (value - lower) / (upper - lower);
   const plot = svg("svg", { viewBox: "0 0 676 234", role: "img", "aria-labelledby": "series-graph-title", "aria-describedby": "series-graph-description" });
   plot.append(
@@ -590,7 +697,7 @@ function renderChart(series, values) {
     const ts = points[index].ts;
     const edge = count === 0 ? "start" : count === ticks.length - 1 ? "end" : "middle";
     const labelX = edge === "start" ? left : edge === "end" ? right : x(index);
-    plot.append(svg("text", { x: labelX, y: bottom + 23, "text-anchor": edge }, ts.slice(11, 16) + " " + shortDay(ts)));
+    plot.append(svg("text", { x: labelX, y: bottom + 23, "text-anchor": edge }, ts.slice(11) + " " + shortDay(ts)));
   }
 
   if (rain) {
@@ -629,12 +736,24 @@ function renderSeries(series) {
   get("chart-metric").textContent = series.metric_label + unitLabel;
   get("chart-dates").textContent = shortDay(series.from, true) + (series.from === series.to ? "" : " – " + shortDay(series.to, true));
   get("chart-no-values").hidden = values.length > 0;
+  const stats = get("series-stats");
+  stats.replaceChildren();
+  if (values.length) {
+    const min = values.reduce((a, b) => Math.min(a, b));
+    const max = values.reduce((a, b) => Math.max(a, b));
+    const mean = values.reduce((a, b) => a + b, 0) / values.length;
+    for (const [label, value] of [["Thấp nhất", min], ["Cao nhất", max], ["Trung bình mẫu", mean]]) {
+      const entry = element("div");
+      entry.append(element("dt", "", label), element("dd", "", formatNumber(value) + " " + series.unit));
+      stats.append(entry);
+    }
+  }
   get("series-value-heading").textContent = "Giá trị" + unitLabel;
   renderChart(series, values);
   const rows = document.createDocumentFragment();
   for (const point of series.points) {
     const row = element("tr");
-    row.append(element("td", "", formatTime(point.ts)), element("td", "", formatNumber(point.value)), element("td", "", point.text || MISSING));
+    row.append(element("td", "", formatObservationTime(point.ts)), element("td", "", formatNumber(point.value)), element("td", "", point.text || MISSING));
     rows.append(row);
   }
   get("series-body").replaceChildren(rows);
@@ -704,6 +823,7 @@ async function refresh() {
   try {
     const visible = state.view === "data" ? state.matrix : state.logs;
     const work = [loadSummary()];
+    if (state.view === "data" && get("site-catalog").open) work.push(loadCatalog());
     if (!visible.loading) work.push(state.view === "data" ? loadMatrix() : loadLogs());
     if (dialog.open && state.detail) work.push(loadSeries(state.detail));
     await Promise.all(work);
@@ -738,7 +858,7 @@ function setView() {
   if (!data) notice("export-notice");
   get("page-title").textContent = data ? "Dữ liệu quan trắc" : "Nhật ký thu thập";
   get("page-description").textContent = data
-    ? "Lượng mưa, mực nước và lưu lượng tại các trạm quan trắc."
+    ? "Theo dõi trạm thủy văn, hồ chứa và hồ thủy lợi theo thời điểm đo."
     : "Kiểm tra kết quả và thông báo từ các lần thu thập dữ liệu.";
   for (const item of document.querySelectorAll("[data-view]")) {
     if (item.dataset.view === view) item.setAttribute("aria-current", "page");
@@ -774,8 +894,12 @@ get("data-filters").addEventListener("submit", (event) => {
   notice("filters-notice", state.optionsError);
   notice("export-notice");
   state.applied = draft;
+  void loadCatalog();
   void loadMatrix(1, true);
 });
+
+get("site-catalog").addEventListener("toggle", () => void loadCatalog());
+get("catalog-area").addEventListener("change", renderCatalog);
 
 for (const preset of presets) {
   preset.addEventListener("click", () => {
@@ -789,6 +913,26 @@ controls.source.addEventListener("change", () => {
   void loadOptions();
 });
 controls.city.addEventListener("change", () => void loadOptions());
+for (const input of get("data-filters").elements.category) {
+  input.addEventListener("change", () => {
+    setOptions(controls.city, "Tất cả địa phương", []);
+    setOptions(controls.metric, "Tất cả chỉ tiêu", []);
+    void loadOptions();
+  });
+}
+for (const button of document.querySelectorAll("[data-mode]")) {
+  button.addEventListener("click", () => {
+    if (state.matrix.mode === button.dataset.mode) return;
+    state.matrix.mode = button.dataset.mode;
+    state.matrix.data = null;
+    state.matrix.offset = 0;
+    for (const item of document.querySelectorAll("[data-mode]")) {
+      item.setAttribute("aria-pressed", String(item === button));
+    }
+    get("matrix-scroll").scrollLeft = 0;
+    void loadMatrix();
+  });
+}
 get("data-filters").addEventListener("input", syncFilterState);
 get("refresh").addEventListener("click", () => {
   configureTimer();

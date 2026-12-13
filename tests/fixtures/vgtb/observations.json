@@ -1,0 +1,16 @@
+{
+  "samples": {
+    "gauges": [
+      {"code": "01", "label": "TTV kiểm thử", "province": "Tỉnh thử", "time": "2026-12-07 07:45", "level": 1.5},
+      {"code": "01", "label": "TTV kiểm thử", "province": "Tỉnh thử", "time": "2026-12-07T01:15:10Z", "level": 0},
+      {"code": "01", "label": "TTV kiểm thử", "province": "Tỉnh thử", "time": "2026-12-07 08:15:20", "level": null},
+      {"code": "02", "label": "TTV kiểm thử", "province": "Tỉnh thử", "time": "2026-12-07T08:20:00+07:00", "level": "2,5"}
+    ],
+    "dams": [
+      {"code": "01", "label": "Hồ kiểm thử", "time": "2026-12-07 08:15", "flow": 12}
+    ],
+    "irrigation": [
+      {"code": "01", "label": "Hồ kiểm thử", "time": "2026-12-07 08:15", "volume": 0}
+    ]
+  }
+}

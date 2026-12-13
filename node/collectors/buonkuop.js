@@ -1,7 +1,7 @@
 "use strict";
 
 const config = require("../config");
-const { nowUtcIso, upsertReadings, upsertStations } = require("../db");
+const { nowUtcIso, setStationProfiles, upsertReadings, upsertStations } = require("../db");
 const { VN_OFFSET_MS, nowLocalParts } = require("../util");
 
 const SOURCE = "buonkuop";
@@ -162,6 +162,7 @@ async function collect(conn, opts = {}) {
 
   const rows = [];
   const seen = new Set();
+  const reservoirs = new Set();
 
   for (const block of blocks) {
     const nameMatch = /^([\s\S]*?)<\/h5>/i.exec(block);
@@ -176,6 +177,7 @@ async function collect(conn, opts = {}) {
 
     const header = [...trs[0].matchAll(/<th[\s\S]*?<\/th>/gi)].map((c) => cleanHtml(c[0]));
     if (header.length === 0) continue;
+    if (header.includes("MNH")) reservoirs.add(station);
 
     for (const tr of trs.slice(1)) {
       const cells = [...tr.matchAll(/<td[\s\S]*?<\/td>/gi)].map((c) => cleanHtml(c[0]));
@@ -254,22 +256,20 @@ async function collect(conn, opts = {}) {
     throw new Error("Không bóc được số liệu nào từ HTML nguồn");
   }
 
-  const changed = upsertReadings(conn, rows, runId);
-  upsertStations(
-    conn,
-    [...seen].sort().map((s) => ({
-      source: SOURCE,
-      station: s,
-      lat: null,
-      lng: null,
-      city: null,
-      address: null,
-      uuid: null,
-      extra: config.BUONKUOP_URL,
-      updated_at: collected,
-    }))
-  );
-  return changed;
+  const stations = [...seen].sort().map((station) => ({
+    source: SOURCE, station, extra: config.BUONKUOP_URL, updated_at: collected,
+  }));
+  conn.beginImmediate();
+  try {
+    upsertStations(conn, stations, { commit: false });
+    setStationProfiles(conn, [...reservoirs].map((station) => ["reservoir", null, SOURCE, station]));
+    const changed = upsertReadings(conn, rows, runId, { commit: false });
+    conn.commit();
+    return changed;
+  } catch (err) {
+    conn.rollback();
+    throw err;
+  }
 }
 
 module.exports = {

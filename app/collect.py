@@ -1,16 +1,17 @@
-"""Điểm vào thu thập: python -m app.collect [--source vrain|buonkuop] [--prune]"""
+"""Thu thập theo nguồn hoặc chạy mọi nguồn đã cấu hình."""
 import argparse
 import sys
 import traceback
 from datetime import datetime, timezone
 
 from . import config
-from .collectors import buonkuop, vrain
+from .collectors import buonkuop, vgtb, vrain
 from .db import connect, init_db, log_run, prune
 
 SOURCES = {
     "vrain": vrain.collect,
     "buonkuop": buonkuop.collect,
+    "vgtb": vgtb.collect,
 }
 
 
@@ -19,7 +20,7 @@ def run(sources=None, do_prune=False):
     conn = connect()
     results = []
     try:
-        for name in sources or list(SOURCES):
+        for name in sources or [s for s in SOURCES if s != "vgtb" or config.VGTB_CONFIG]:
             started = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
             run_id = log_run(conn, name, "running", 0, "", started, None)
             try:
