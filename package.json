@@ -1,0 +1,25 @@
+{
+  "name": "quantrac",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "description": "Quan trac thuy van - thu thap Vrain & Buon Kuop, web dashboard va xuat Excel (Python + tuy chon Node.js)",
+  "main": "index.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "collect": "node node/collect.js",
+    "export:daily": "node node/export-daily.js",
+    "test": "node --test tests/node/*.test.js"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "express": "^4.21.2",
+    "node-cron": "^3.0.3"
+  },
+  "optionalDependencies": {
+    "better-sqlite3": "^11.8.1"
+  }
+}
