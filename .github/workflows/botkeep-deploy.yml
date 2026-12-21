@@ -1,0 +1,86 @@
+# Đặt tại .github/workflows/botkeep-deploy.yml trong kho quantrac.
+# BotKeep > GitHub: liên kết kho ở nhánh main bằng Merge files tại thư mục gốc.
+# Khóa BotKeep chỉ cần settings:read và deploy:write cho đúng máy chủ.
+# GitHub > Settings > Secrets and variables > Actions
+#   Secret     BOTKEEP_API_KEY
+#   Variable   BOTKEEP_WORKLOAD_ID     ID máy chủ BotKeep
+#   Variable   BOTKEEP_SERVER_NAME     Tên chính xác, mặc định là quantrac
+name: Gửi yêu cầu cập nhật BotKeep
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: botkeep-quantrac-main
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    # Chờ cấu hình máy chủ trước khi tự chạy. Lượt chạy thủ công vẫn kiểm tra cấu hình.
+    if: >-
+      github.repository == 'mrthienthuy1068-ux/quantrac' &&
+      github.ref == 'refs/heads/main' &&
+      github.event.deleted != true &&
+      (github.event_name == 'workflow_dispatch' || vars.BOTKEEP_WORKLOAD_ID != '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Đồng bộ nhánh main và yêu cầu khởi động lại
+        env:
+          BOTKEEP_API_KEY: ${{ secrets.BOTKEEP_API_KEY }}
+          BOTKEEP_WORKLOAD_ID: ${{ vars.BOTKEEP_WORKLOAD_ID }}
+          BOTKEEP_SERVER_NAME: ${{ vars.BOTKEEP_SERVER_NAME || 'quantrac' }}
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          const env = process.env;
+          const id = env.BOTKEEP_WORKLOAD_ID;
+          if (!env.BOTKEEP_API_KEY || !/^[a-zA-Z0-9_-]+$/.test(id || "")) {
+            throw new Error("Kiểm tra Secret BOTKEEP_API_KEY và Variable BOTKEEP_WORKLOAD_ID.");
+          }
+          const base = "https://api.botkeep.cloud/api/v1/developer/workloads/" + id + "/github";
+          const requestId = "quantrac-sync-" + env.GITHUB_RUN_ID + "-" + env.GITHUB_RUN_ATTEMPT;
+          const auth = { Authorization: "Bearer " + env.BOTKEEP_API_KEY };
+          const options = () => ({ redirect: "error", signal: AbortSignal.timeout(30000) });
+          async function readSource() {
+            const response = await fetch(base, { ...options(), headers: auth });
+            if (!response.ok) throw new Error("Đọc liên kết GitHub thất bại. HTTP " + response.status);
+            return response.json();
+          }
+
+          const { revision, source } = await readSource();
+          const repo = source?.repository?.toLowerCase().replace(/^https:\/\/github\.com\//, "").replace(/\/?$/, "").replace(/\.git$/, "");
+          if (!/^[0-9a-f]{64}$/.test(revision || "") || repo !== env.GITHUB_REPOSITORY.toLowerCase() ||
+              source.branch !== "main" || source.mode !== "merge" || !["", ".", "/"].includes(source.directory || "")) {
+            throw new Error("Kiểm tra Linked source trên BotKeep. Chọn đúng kho, main, Merge files và thư mục gốc.");
+          }
+          if (source.commit === env.GITHUB_SHA) {
+            console.log("BotKeep đã đồng bộ mã nguồn của lần đẩy này.");
+            process.exit(0);
+          }
+          const response = await fetch(base + "/sync", {
+            ...options(),
+            method: "POST",
+            headers: { ...auth, "Content-Type": "application/json", "Idempotency-Key": requestId },
+            body: JSON.stringify({
+              repository: source.repository, branch: "main", access: source.access || "public",
+              mode: "merge", directory: "", autoPull: source.autoPull === true,
+              revision, confirmation: env.BOTKEEP_SERVER_NAME, requestId, restart: true
+            })
+          });
+          if (response.status !== 202) throw new Error("BotKeep từ chối đồng bộ. HTTP " + response.status);
+          console.log("BotKeep đã nhận yêu cầu. Đang kiểm tra phiên bản nguồn.");
+          for (let i = 0; i < 18; i++) {
+            await new Promise(resolve => setTimeout(resolve, 7000));
+            const { source: latest } = await readSource();
+            if (latest?.commit === env.GITHUB_SHA) {
+              console.log("Đã xác nhận mã nguồn trên BotKeep khớp với commit " + env.GITHUB_SHA.slice(0, 7));
+              process.exit(0);
+            }
+          }
+          throw new Error("Chưa xác nhận được commit. Kiểm tra GitHub → Linked source và Console trên BotKeep.");
+          NODE
