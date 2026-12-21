@@ -39,18 +39,25 @@ def set_credentials(monkeypatch, account, token):
         monkeypatch.setenv("VGTB_TOKEN", token)
 
 
-@pytest.mark.parametrize(("account", "token"), [(False, None), (True, None), (True, "test-token")])
-def test_native_api_reads_all_three_groups_without_sign_in(db_conn, native_api, monkeypatch, account, token):
-    set_credentials(monkeypatch, account, token)
+def native_routes():
+    gauge = {"station_id": "71521", "name": "Cẩm Lệ", "province_name": "TP. Đà Nẵng", "river_name": "Cẩm Lệ"}
+    other = {"station_id": "71529", "name": "Nông Sơn", "province_name": "TP. Đà Nẵng",
+             "river_name": "Thu Bồn", "last_value": 2.75, "last_updated": "2026-01-01 08:00:00"}
     catalog = {"items": [], "total": 0}
-    routes = {
-        "/api/v1/kttv/matrix": {"time_headers": ["00:00"], "rows": [
-            {"station_id": "A", "name": "Gauge A", "values": {"00:00": 0}}]},
+    return {
+        "/api/v1/kttv/matrix": {"time_headers": ["00:00"], "rows": [{**gauge, "values": {"00:00": 0}}]},
+        "/api/v1/kttv/stations": {"items": [gauge, other], "total": 2},
         "/api/v1/reservoirs": catalog,
         "/api/v1/reservoirs/observations/matrix": [],
         "/api/v1/irrigation-reservoirs": catalog,
         "/api/v1/irrigation-reservoirs/observations/matrix": [],
     }
+
+
+@pytest.mark.parametrize(("account", "token"), [(False, None), (True, None), (True, "test-token")])
+def test_native_api_reads_all_three_groups_without_sign_in(db_conn, native_api, monkeypatch, account, token):
+    set_credentials(monkeypatch, account, token)
+    routes = native_routes()
 
     def respond(request):
         assert request.method == "GET"
@@ -61,6 +68,49 @@ def test_native_api_reads_all_three_groups_without_sign_in(db_conn, native_api, 
     monkeypatch.setattr(httpx, "Client", partial(httpx.Client, transport=httpx.MockTransport(respond)))
     assert vgtb.collect(db_conn) == 1
     assert not routes
+
+
+@pytest.mark.parametrize(("has_matrix", "catalog_status"), [
+    pytest.param(True, 200, id="catalog-includes-gauge-missing-from-matrix"),
+    pytest.param(True, 503, id="matrix-still-works-if-catalog-fails"),
+    pytest.param(False, 200, id="catalog-saved-even-without-measurements"),
+])
+def test_kttv_station_names_are_independent_of_measurements(db_conn, native_api, monkeypatch, has_matrix, catalog_status):
+    routes = native_routes()
+    if not has_matrix:
+        routes["/api/v1/kttv/matrix"]["rows"] = []
+    catalog_queries = []
+    matrix_days = []
+
+    def respond(request):
+        path = request.url.path
+        if path == "/api/v1/kttv/matrix":
+            matrix_days.append(request.url.params["from_date"])
+        if path == "/api/v1/kttv/stations":
+            catalog_queries.append(dict(request.url.params))
+            if catalog_status != 200:
+                return httpx.Response(catalog_status)
+        return httpx.Response(200, json=routes[path])
+
+    monkeypatch.setattr(httpx, "Client", partial(httpx.Client, transport=httpx.MockTransport(respond)))
+    if has_matrix:
+        assert vgtb.collect(db_conn) == 1
+        assert vgtb.collect(db_conn) == 0
+    else:
+        with pytest.raises(ValueError, match="VGTB không trả về số đo hợp lệ"):
+            vgtb.collect(db_conn)
+    assert catalog_queries == [{"limit": "500", "offset": "0"}] * len(matrix_days)
+    expected = [("71521", "Cẩm Lệ", "TP. Đà Nẵng", "Cẩm Lệ")]
+    if catalog_status == 200:
+        expected.append(("71529", "Nông Sơn", "TP. Đà Nẵng", "Thu Bồn"))
+    stations = db_conn.execute("SELECT uuid, station, city, river FROM vgtb_catalog WHERE category='kttv' ORDER BY uuid")
+    assert [tuple(row) for row in stations] == expected
+    readings = db_conn.execute("""
+        SELECT s.uuid, r.metric, datetime(r.ts, 'unixepoch', '+7 hours'), r.value
+        FROM readings r JOIN stations s ON r.station_id=s.id
+    """)
+    samples = [("71521", "water_level_m", matrix_days[0] + " 00:00:00", 0)] if has_matrix else []
+    assert [tuple(row) for row in readings] == samples
 
 
 def test_native_api_rejects_missing_measurements_but_allows_offline_catalog(db_conn, native_api, monkeypatch, tmp_path):
@@ -80,6 +130,42 @@ def test_native_api_rejects_missing_measurements_but_allows_offline_catalog(db_c
     monkeypatch.setattr(config, "VGTB_CONFIG", str(file))
     assert vgtb.collect(db_conn) == 0
     assert db_conn.execute("SELECT COUNT(*) FROM stations").fetchone()[0] == 3
+
+
+def test_kttv_catalog_paging_and_failed_reservoir_preserve_only_names(db_conn, native_api, monkeypatch):
+    routes = native_routes()
+    pages = []
+
+    def respond(request):
+        if request.url.path.endswith("/kttv/stations"):
+            offset = int(request.url.params["offset"])
+            pages.append(offset)
+            items = routes[request.url.path]["items"]
+            return httpx.Response(200, json={"items": items[offset:offset+1], "total": len(items)})
+        if request.url.path.endswith("/reservoirs"):
+            return httpx.Response(503)
+        return httpx.Response(200, json=routes[request.url.path])
+
+    monkeypatch.setattr(httpx, "Client", partial(httpx.Client, transport=httpx.MockTransport(respond)))
+    with pytest.raises(ValueError, match="reservoirs.*HTTP 503"):
+        vgtb.collect(db_conn)
+    assert pages == [0, 1]
+    assert [r[0] for r in db_conn.execute("SELECT station FROM vgtb_catalog ORDER BY uuid")] == ["Cẩm Lệ", "Nông Sơn"]
+    assert db_conn.execute("SELECT COUNT(*) FROM readings").fetchone()[0] == 0
+
+
+def test_kttv_catalog_access_denied_stops_the_run(db_conn, native_api, monkeypatch):
+    routes = native_routes()
+
+    def respond(request):
+        if request.url.path.endswith("/kttv/stations"):
+            return httpx.Response(403)
+        return httpx.Response(200, json=routes[request.url.path])
+
+    monkeypatch.setattr(httpx, "Client", partial(httpx.Client, transport=httpx.MockTransport(respond)))
+    with pytest.raises(ValueError, match="kttv/stations.*HTTP 403"):
+        vgtb.collect(db_conn)
+    assert db_conn.execute("SELECT COUNT(*) FROM stations").fetchone()[0] == 0
 
 
 @pytest.mark.parametrize(("status", "account", "token"), [
@@ -130,8 +216,9 @@ def test_native_api_retries_the_challenged_get_and_reuses_the_token(db_conn, nat
 
     monkeypatch.setattr(httpx, "Client", partial(httpx.Client, transport=httpx.MockTransport(respond)))
     assert vgtb.collect(db_conn) == 1
-    assert [method for method, _ in calls] == ["GET", "POST"] + ["GET"] * 5
+    assert [method for method, _ in calls] == ["GET", "POST"] + ["GET"] * 6
     assert calls[0] == calls[2]
+    assert calls[3][1].path == "/api/v1/kttv/stations"
     assert db_conn.execute("SELECT value FROM readings").fetchone()[0] == 1.5
 
 

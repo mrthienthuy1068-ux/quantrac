@@ -31,20 +31,28 @@ test("VGTB is enabled by default and an explicit empty setting disables it", (t)
   assert.equal(config.VGTB_CONFIG, "");
 });
 
-test("the native API reads all three groups without signing in when the data is available", async (t) => {
-  const ctx = createTempContext();
-  t.after(() => ctx.cleanup());
-  isolateVgtbSettings(t);
+function nativeRoutes() {
+  const gauge = { station_id: "71521", name: "Cẩm Lệ", province_name: "TP. Đà Nẵng", river_name: "Cẩm Lệ" };
+  const other = {
+    station_id: "71529", name: "Nông Sơn", province_name: "TP. Đà Nẵng", river_name: "Thu Bồn",
+    last_value: 2.75, last_updated: "2026-01-01 08:00:00",
+  };
   const catalog = { items: [], total: 0 };
-  const routes = new Map([
-    ["/api/v1/kttv/matrix", { time_headers: ["00:00"], rows: [
-      { station_id: "A", name: "Gauge A", values: { "00:00": 0 } },
-    ] }],
+  return new Map([
+    ["/api/v1/kttv/matrix", { time_headers: ["00:00"], rows: [{ ...gauge, values: { "00:00": 0 } }] }],
+    ["/api/v1/kttv/stations", { items: [gauge, other], total: 2 }],
     ["/api/v1/reservoirs", catalog],
     ["/api/v1/reservoirs/observations/matrix", []],
     ["/api/v1/irrigation-reservoirs", catalog],
     ["/api/v1/irrigation-reservoirs/observations/matrix", []],
   ]);
+}
+
+test("the native API reads all three groups without signing in when the data is available", async (t) => {
+  const ctx = createTempContext();
+  t.after(() => ctx.cleanup());
+  isolateVgtbSettings(t);
+  const routes = nativeRoutes();
   async function readAll(changed, authorization) {
     const paths = [];
     async function fetchJson(url, options) {
@@ -66,6 +74,48 @@ test("the native API reads all three groups without signing in when the data is 
   await readAll(0, "Bearer test-token");
 });
 
+for (const [name, hasMatrix, catalogStatus] of [
+  ["KTTV catalog includes stations absent from the matrix without inventing readings", true, 200],
+  ["KTTV matrix retains names and readings when the catalog is unavailable", true, 503],
+  ["KTTV names persist even when no measurements are available", false, 200],
+]) {
+  test(name, async (t) => {
+    const ctx = createTempContext();
+    t.after(() => ctx.cleanup());
+    isolateVgtbSettings(t);
+    const routes = nativeRoutes();
+    if (!hasMatrix) routes.get("/api/v1/kttv/matrix").rows = [];
+    const catalogQueries = [];
+    const matrixDays = [];
+    async function fetchJson(url) {
+      if (url.pathname === "/api/v1/kttv/matrix") matrixDays.push(url.searchParams.get("from_date"));
+      if (url.pathname === "/api/v1/kttv/stations") {
+        catalogQueries.push(Object.fromEntries(url.searchParams));
+        if (catalogStatus !== 200) return new Response(null, { status: catalogStatus });
+      }
+      return Response.json(routes.get(url.pathname));
+    }
+    if (hasMatrix) {
+      assert.equal(await collect(ctx.conn, { fetchJson }), 1);
+      assert.equal(await collect(ctx.conn, { fetchJson }), 0);
+    } else {
+      await assert.rejects(collect(ctx.conn, { fetchJson }), /VGTB không trả về số đo hợp lệ/);
+    }
+    assert.deepEqual(catalogQueries, matrixDays.map(() => ({ limit: "500", offset: "0" })));
+    const expected = [{ uuid: "71521", station: "Cẩm Lệ", city: "TP. Đà Nẵng", river: "Cẩm Lệ" }];
+    if (catalogStatus === 200) expected.push({ uuid: "71529", station: "Nông Sơn", city: "TP. Đà Nẵng", river: "Thu Bồn" });
+    const stations = ctx.conn.all("SELECT uuid, station, city, river FROM vgtb_catalog WHERE category='kttv' ORDER BY uuid");
+    assert.deepEqual(stations, expected);
+    const readings = ctx.conn.all(`
+      SELECT s.uuid, r.metric, datetime(r.ts, 'unixepoch', '+7 hours') AS stamp, r.value
+      FROM readings r JOIN stations s ON r.station_id=s.id
+    `);
+    assert.deepEqual(readings, hasMatrix
+      ? [{ uuid: "71521", metric: "water_level_m", stamp: matrixDays[0] + " 00:00:00", value: 0 }]
+      : []);
+  });
+}
+
 test("the native API rejects missing measurements but an offline catalog is allowed", async (t) => {
   const ctx = createTempContext();
   t.after(() => ctx.cleanup());
@@ -85,6 +135,41 @@ test("the native API rejects missing measurements but an offline catalog is allo
   fs.writeFileSync(process.env.VGTB_CONFIG, JSON.stringify(snapshot));
   assert.equal(await collect(ctx.conn), 0);
   assert.equal(ctx.conn.get("SELECT COUNT(*) AS n FROM stations").n, 3);
+});
+
+test("KTTV catalog pagination preserves only names if a reservoir request fails", async (t) => {
+  const ctx = createTempContext();
+  t.after(() => ctx.cleanup());
+  isolateVgtbSettings(t);
+  const routes = nativeRoutes();
+  const pages = [];
+  async function fetchJson(url) {
+    if (url.pathname.endsWith("/kttv/stations")) {
+      const offset = Number(url.searchParams.get("offset"));
+      pages.push(offset);
+      const { items } = routes.get(url.pathname);
+      return Response.json({ items: items.slice(offset, offset + 1), total: items.length });
+    }
+    if (url.pathname.endsWith("/reservoirs")) return new Response(null, { status: 503 });
+    return Response.json(routes.get(url.pathname));
+  }
+  await assert.rejects(collect(ctx.conn, { fetchJson }), /reservoirs.*HTTP 503/);
+  assert.deepEqual(pages, [0, 1]);
+  assert.deepEqual(ctx.conn.all("SELECT station FROM vgtb_catalog ORDER BY uuid").map((s) => s.station), ["Cẩm Lệ", "Nông Sơn"]);
+  assert.equal(ctx.conn.get("SELECT COUNT(*) AS n FROM readings").n, 0);
+});
+
+test("access denied by the KTTV catalog stops the run", async (t) => {
+  const ctx = createTempContext();
+  t.after(() => ctx.cleanup());
+  isolateVgtbSettings(t);
+  const routes = nativeRoutes();
+  async function fetchJson(url) {
+    if (url.pathname.endsWith("/kttv/stations")) return new Response(null, { status: 403 });
+    return Response.json(routes.get(url.pathname));
+  }
+  await assert.rejects(collect(ctx.conn, { fetchJson }), /kttv\/stations.*HTTP 403/);
+  assert.equal(ctx.conn.get("SELECT COUNT(*) AS n FROM stations").n, 0);
 });
 
 test("missing credentials, rejected tokens and other read errors do not trigger login", async (t) => {
@@ -142,8 +227,9 @@ test("the native API retries the challenged GET and reuses the token", async (t)
     return Response.json(url.pathname.endsWith("/observations/matrix") ? [] : { total: 0, items: [] });
   }
   assert.equal(await collect(ctx.conn, { fetchJson }), 1);
-  assert.deepEqual(requests.map((r) => r.method), ["GET", "POST", "GET", "GET", "GET", "GET", "GET"]);
+  assert.deepEqual(requests.map((r) => r.method), ["GET", "POST", ...Array(6).fill("GET")]);
   assert.equal(requests[0].url, requests[2].url);
+  assert.equal(new URL(requests[3].url).pathname, "/api/v1/kttv/stations");
   assert.equal(ctx.conn.get("SELECT value FROM readings").value, 1.5);
 });
 

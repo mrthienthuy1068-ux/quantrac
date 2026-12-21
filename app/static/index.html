@@ -105,12 +105,16 @@
               <label><input type="radio" name="category" value="kttv"><span>Thủy văn (KTTV)</span></label>
               <label><input type="radio" name="category" value="reservoir"><span>Hồ chứa</span></label>
               <label><input type="radio" name="category" value="irrigation"><span>Hồ thủy lợi</span></label>
+              <button id="kttv-stations" class="button" type="button" aria-controls="site-catalog matrix-table">
+                <svg class="icon" aria-hidden="true"><use href="#i-water"/></svg>
+                Mực nước KTTV · Vu Gia – Thu Bồn
+              </button>
             </div>
           </fieldset>
           <div class="filter-fields">
             <label>Nguồn<select id="filter-source" name="source"><option value="">Tất cả nguồn</option><option value="vrain">Vrain</option><option value="buonkuop">Buôn Kuốp</option><option value="vgtb">Vu Gia – Thu Bồn</option></select></label>
             <label>Tỉnh / thành phố<select id="filter-city" name="city"><option value="">Tất cả địa phương</option></select></label>
-            <label>Trạm / hồ<span class="search-field"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="filter-station" name="station" type="search" placeholder="Tìm tên trạm hoặc hồ" autocomplete="off" maxlength="200"></span></label>
+            <label>Trạm / hồ<span class="search-field"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="filter-station" name="station" type="search" placeholder="Tên hoặc mã KTTV" autocomplete="off" maxlength="200"></span></label>
             <label>Chỉ tiêu<select id="filter-metric" name="metric"><option value="">Tất cả chỉ tiêu</option></select></label>
             <label>Từ ngày<input id="filter-from" name="from" type="date" min="1970-01-01" max="9999-12-31" required></label>
             <label>Đến ngày<input id="filter-to" name="to" type="date" min="1970-01-01" max="9999-12-31" required></label>
@@ -131,11 +135,15 @@
         <details id="site-catalog" class="panel catalog">
           <summary>Danh mục trạm và hồ Vu Gia – Thu Bồn</summary>
           <div class="catalog-controls log-filters">
+            <label class="catalog-search">Tìm trong danh mục<span class="search-field"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="catalog-search" type="search" placeholder="Tên, mã, sông hoặc địa phương" autocomplete="off" maxlength="200"></span></label>
             <label>Khu vực<select id="catalog-area"><option value="">Tất cả khu vực</option></select></label>
             <p id="catalog-count" class="section-context" role="status"></p>
           </div>
           <div class="table-scroll" tabindex="0" role="region" aria-label="Danh mục Vu Gia – Thu Bồn">
-            <table><thead><tr><th>Trạm / hồ</th><th>Nhóm</th><th>Khu vực</th><th>Ngưỡng mực nước</th><th>Lần đo gần nhất đã lưu</th></tr></thead><tbody id="catalog-body"></tbody></table>
+            <table>
+              <thead><tr><th id="catalog-name">Trạm / hồ</th><th id="catalog-group">Nhóm</th><th>Khu vực</th><th id="catalog-latest">Lần đo gần nhất đã lưu</th><th>Ngưỡng mực nước</th></tr></thead>
+              <tbody id="catalog-body"></tbody>
+            </table>
           </div>
         </details>
 

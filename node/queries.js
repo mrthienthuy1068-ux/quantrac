@@ -1,5 +1,7 @@
 "use strict";
 
+const fs = require("node:fs");
+const path = require("node:path");
 const config = require("./config");
 const { METRIC_UNITS, SOURCE_LABELS, metricLabel } = require("./metrics");
 const { dayBounds, observationTs: fmtTs, nowLocalParts } = require("./util");
@@ -8,7 +10,13 @@ const HOURLY =
   "NOT (s.source='buonkuop' AND lower(s.station) LIKE 'ttv %' AND r.ts % 3600 != 0)";
 const JOIN = "FROM readings r JOIN monitoring_stations s ON s.id=r.station_id";
 const ORDER =
-  "CASE s.source WHEN 'vrain' THEN 0 ELSE 1 END, vi_sort(s.city), vi_sort(s.station), s.id, r.metric, r.ts";
+  "CASE s.source WHEN 'vrain' THEN 0 ELSE 1 END, vi_sort(s.city), vi_sort(s.station), s.id, r.metric";
+const MISSING_KTTV = fs.readFileSync(path.join(__dirname, "../app/missing_kttv.sql"), "utf8");
+
+function displayOrder(filters) {
+  // Prioritize gauges before paging through potentially thousands of rain stations.
+  return filters.category === "kttv" ? "CASE r.metric WHEN 'water_level_m' THEN 0 ELSE 1 END, " + ORDER : ORDER;
+}
 
 function likePattern(text) {
   return (
@@ -19,6 +27,18 @@ function likePattern(text) {
       .replace(/_/g, "\\_") +
     "%"
   );
+}
+
+function stationMatch(text) {
+  // Preserve name matching elsewhere. Only VGTB gauges also search by
+  // accent-insensitive name, station code or province.
+  const clause = `(s.station LIKE ? ESCAPE '\\' OR (
+    s.source='vgtb' AND s.category='kttv' AND (
+      instr(vi_sort(s.station), NULLIF(vi_sort(?), '')) > 0
+      OR instr(vi_sort(s.uuid), NULLIF(vi_sort(?), '')) > 0
+      OR instr(vi_sort(s.city), NULLIF(vi_sort(?), '')) > 0
+    )))`;
+  return [clause, [likePattern(text), text, text, text]];
 }
 
 function predicate(filters, { display = true } = {}) {
@@ -32,8 +52,9 @@ function predicate(filters, { display = true } = {}) {
     }
   }
   if (filters.station) {
-    clauses.push("s.station LIKE ? ESCAPE '\\'");
-    params.push(likePattern(filters.station));
+    const [clause, search] = stationMatch(filters.station);
+    clauses.push(clause);
+    params.push(...search);
   }
   if (filters.metric) {
     clauses.push("r.metric=?");
@@ -54,22 +75,35 @@ function displayNote(filters) {
 
 function matrix(conn, filters, page = 1, pageSize = 25, latest = false) {
   const [where, params] = predicate(filters);
-  const grouped = `${JOIN} WHERE ${where} GROUP BY s.id,r.metric`;
+  const [lo, hi] = dayBounds(filters.start, filters.end);
+  let grouped = `SELECT s.id AS station_id,r.metric,COUNT(*) AS n ${JOIN} WHERE ${where} GROUP BY s.id,r.metric`;
+  // Include direct searches from "Tất cả" but leave the unfiltered landing page unchanged.
+  if ((!filters.category || filters.category === "kttv") && (!filters.source || filters.source === "vgtb") &&
+      (!filters.metric || filters.metric === "water_level_m") &&
+      (filters.category || filters.source || filters.city || filters.station || filters.metric)) {
+    grouped += " UNION ALL " + MISSING_KTTV;
+    params.push(filters.city, filters.city, lo, hi);
+    if (filters.station) {
+      const [clause, search] = stationMatch(filters.station);
+      grouped += " AND " + clause;
+      params.push(...search);
+    }
+  }
   const counts = conn.get(
-    `SELECT COUNT(*) AS groups, COALESCE(SUM(n),0) AS readings FROM (SELECT COUNT(*) AS n ${grouped})`,
+    `SELECT COUNT(*) AS groups, COALESCE(SUM(n),0) AS readings FROM (${grouped})`,
     ...params
   );
   const selected = conn.all(
-    `SELECT s.id AS station_id,s.station,s.source,s.city,s.category,s.uuid,r.metric ${grouped} ` +
-      `ORDER BY ${ORDER} LIMIT ? OFFSET ?`,
+    `SELECT r.station_id,s.station,s.source,s.city,s.category,s.uuid,r.metric ` +
+      `FROM (${grouped}) r JOIN monitoring_stations s ON s.id=r.station_id ` +
+      `ORDER BY ${displayOrder(filters)} LIMIT ? OFFSET ?`,
     ...params,
     pageSize,
     (page - 1) * pageSize
   );
 
-  const [lo, hi] = dayBounds(filters.start, filters.end);
   const times = new Set();
-  if (!latest && filters.source !== "vgtb" && filters.category !== "irrigation") {
+  if (!latest && counts.readings && filters.source !== "vgtb" && filters.category !== "irrigation") {
     for (let ts = lo; ts <= hi; ts += 3600) times.add(fmtTs(ts));
   }
 
@@ -116,7 +150,7 @@ function readingPage(conn, filters, limit, offset) {
 
   const records = conn.all(
     `SELECT s.id AS station_id,s.source,s.station,s.city,s.category,s.uuid,r.ts,r.metric,r.value,r.value_text ${JOIN} ` +
-      `WHERE ${where} ORDER BY ${ORDER} LIMIT ? OFFSET ?`,
+      `WHERE ${where} ORDER BY ${displayOrder(filters)}, r.ts LIMIT ? OFFSET ?`,
     ...params,
     limit,
     offset
@@ -261,6 +295,7 @@ module.exports = {
   JOIN,
   ORDER,
   likePattern,
+  stationMatch,
   predicate,
   matrix,
   readingPage,

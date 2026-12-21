@@ -166,6 +166,7 @@ To collect immediately, run `.venv/bin/python -m app.collect --source vgtb` or `
 
 | Data | GET path | Response |
 | --- | --- | --- |
+| KTTV station catalog | `kttv/stations?limit=500&offset=0` | The collector reads all pages and uses `station_id` to store the name, province, river and flood thresholds for each station, including stations with no readings |
 | Hydrological stations (KTTV) | `kttv/matrix?from_date=YYYY-MM-DD&to_date=YYYY-MM-DD&frequency=1h` | One row per station with hourly water levels in metres, station code, river, province and three flood warning thresholds. Times use Vietnam time |
 | Hydropower reservoirs | `reservoirs` and `reservoirs/observations/matrix` | Reservoir catalog, latest observation time, water level, storage volume, inflow and discharge by outlet |
 | Irrigation reservoirs | `irrigation-reservoirs` and `irrigation-reservoirs/observations/matrix` | Reservoir catalog, district, water level, storage volume, percentage of design capacity, inflow and outflow |
@@ -173,7 +174,11 @@ To collect immediately, run `.venv/bin/python -m app.collect --source vgtb` or `
 
 The app fetches the current day's KTTV matrix and the latest readings for each reservoir. For a reservoir with readings today, it also requests today's history on the first collection or after a gap of more than an hour. Older readings retain their original timestamps. Missing values remain missing. The app excludes 12-hour forecasts, starred KTTV cells and future timestamps.
 
-Set **Nguồn** (source) to **Tất cả nguồn** (all sources) or **Vu Gia – Thu Bồn**, then click **Áp dụng** (apply). Open **Danh mục trạm và hồ Vu Gia – Thu Bồn** (station and reservoir catalog) to see reservoirs without readings, filter by area and check the published water level thresholds.
+In **Bộ lọc dữ liệu** (filters), click **Mực nước KTTV · Vu Gia – Thu Bồn** to open the station list and water level table. This keeps the selected dates and resets the other filters. Use **Tìm trong danh mục** (search the catalog) to find stations by name, code, river or province, with or without Vietnamese accents. For example, `cam le` finds Cẩm Lệ (71521), `71529` finds Nông Sơn and `da nang` finds stations in Đà Nẵng. Click a station name to view its chart for the selected period.
+
+The catalog shows the latest stored water level with its original timestamp. The table below keeps station names visible even if there are no readings in the selected period. The KTTV time series and Excel export use only observations from the matrix. If the catalog is temporarily unavailable, the app uses station names from the matrix and retains previously saved stations.
+
+To include reservoirs, select **Tất cả** (all categories) and **Nguồn → Vu Gia – Thu Bồn** (source), clear the metric filter if needed and click **Áp dụng** (apply). Open **Danh mục trạm và hồ Vu Gia – Thu Bồn** (station and reservoir catalog) to filter by area and check the published water level thresholds.
 
 ### Authentication and file imports
 
@@ -208,7 +213,7 @@ The dashboard uses Vietnamese labels. The labels below match the controls on scr
 
 - In **Dữ liệu quan trắc** (monitoring data), choose **Thủy văn (KTTV)** (hydrology), **Hồ chứa** (reservoirs), **Hồ thủy lợi** (irrigation reservoirs) or **Tất cả** (all). Filter by source, province or city, station or reservoir name, metric and date in Vietnam time.
 - **Mới nhất trong kỳ** (latest in range) shows the latest time and value for each station and metric, plus the change from the preceding reading in the selected period. A dash indicates that one or both values are missing. **Theo thời gian** (time series) shows measurements by timestamp.
-- Click **Áp dụng** (apply) after changing filters. The table, charts and **Tải Excel** (download Excel) use the same applied filters. Station search matches parts of names and treats `%` and `_` as literal characters.
+- Click **Áp dụng** (apply) after changing filters. The table, charts and **Tải Excel** (download Excel) use the same applied filters. **Trạm / hồ** (station or reservoir) matches parts of names and treats `%` and `_` as literal characters. For VGTB hydrological stations you can also enter an unaccented name, station code or province.
 - Each page lists 25 station and metric pairs. The time series table shows 24 timestamps at a time. Use **Khoảng trước** (previous) and **Khoảng tiếp** (next) to move through them. The API limits each web query or download to 31 days.
 - Click a station name to open the chart and detailed readings for that metric. Missing values appear as gaps in line charts and remain empty in the data.
 - In **Nhật ký thu thập** (collection log), filter by source and result to see start and end times, changed row counts and messages. **Làm mới** (refresh) reloads saved data only.

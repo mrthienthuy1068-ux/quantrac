@@ -24,7 +24,7 @@ def main():
         os.environ['QUANTRAC_PASS'] = ''
         os.environ['VGTB_CONFIG'] = str(Path(__file__).parent / 'fixtures/vgtb/feeds.json')
         from app.collectors import vgtb
-        from monitoring_browser import check_monitoring
+        from monitoring_browser import check_monitoring, seed_kttv_catalog
         from datetime import timedelta
         import uvicorn
         from app.db import init_db, connect, upsert_readings
@@ -61,6 +61,7 @@ def main():
         conn.commit()
         vgtb.collect(conn)
         conn.close()
+        seed_kttv_catalog(data)
         with socket.socket() as sock:
             sock.bind(('127.0.0.1', 0))
             port = sock.getsockname()[1]

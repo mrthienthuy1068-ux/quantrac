@@ -121,6 +121,125 @@ test("matrix filters and preserves zero", async () => {
   }
 });
 
+async function kttvContext(t) {
+  const ctx = createTempContext();
+  const srv = await startTestServer(ctx);
+  t.after(async () => {
+    await srv.stop();
+    ctx.cleanup();
+  });
+  const get = async (route) => (await fetch(srv.baseUrl + "/api/" + route)).json();
+  return { conn: ctx.conn, get, baseUrl: srv.baseUrl };
+}
+
+test("KTTV prioritizes water levels before pagination", async (t) => {
+  const { conn, get } = await kttvContext(t);
+  db.upsertReadings(conn, [
+    ...Array.from({ length: 30 }, (_, n) => ({
+      source: "vrain", station: "Rain " + n, metric: "rain_mm", ts: "2026-12-07 08:00", value: 2,
+    })),
+    { source: "vgtb", station: "kttv/71521", metric: "water_level_m", ts: "2026-12-07 08:00", value: -0.25 },
+  ]);
+  db.setStationProfiles(conn, [["kttv", "Cẩm Lệ", "vgtb", "kttv/71521"]]);
+  const query = "from=2026-12-07&to=2026-12-07&category=kttv";
+  const matrix = await get("matrix?" + query + "&page_size=2");
+  assert.equal(matrix.total_groups, 34);
+  assert.deepEqual(matrix.groups.map((g) => g.station).sort(), ["Cẩm Lệ", "TTV River"]);
+  const { rows } = await get("rows?" + query + "&limit=3");
+  assert.deepEqual(rows.map((r) => r.metric_code), Array(3).fill("water_level_m"));
+  assert.ok(rows.every((r) => r.ts.endsWith(":00")));
+});
+
+test("KTTV matrix keeps gauges without readings in range", async (t) => {
+  const { conn, get } = await kttvContext(t);
+  for (const code of "ABCD") {
+    conn.run("INSERT INTO stations(source,station,uuid,city) VALUES ('vgtb',?,?,?)",
+      "kttv/" + code, code, "AB".includes(code) ? "Hue" : "Da Nang");
+    db.setStationProfiles(conn, [["kttv", "AB".includes(code) ? "Trùng tên" : code, "vgtb", "kttv/" + code]]);
+  }
+  db.upsertReadings(conn, [
+    ["A", "water_level_m", "06"], ["C", "water_level_m", "07"], ["D", "discharge_m3s", "07"],
+  ].map(([code, metric, day]) => ({ source: "vgtb", station: "kttv/" + code, metric, ts: "2026-12-" + day + " 08:00", value: 0 })));
+  const date = "from=2026-12-07&to=2026-12-07";
+  const matrix = "matrix?" + date + "&category=kttv";
+  for (const mode of ["latest", "history"]) {
+    const data = await get(matrix + "&source=vgtb&metric=water_level_m&mode=" + mode);
+    assert.deepEqual([data.total_groups, data.total_readings], [3, 1]);
+    const gauges = Object.fromEntries(data.groups.map((g) => [g.uuid, g]));
+    assert.deepEqual([gauges.A.station, gauges.B.station], ["Trùng tên", "Trùng tên"]);
+    assert.notEqual(gauges.A.station_id, gauges.B.station_id);
+    assert.deepEqual([gauges.A.values, gauges.B.values], [{}, {}]);
+    assert.equal(gauges.C.values["2026-12-07 08:00"].value, 0);
+  }
+  assert.equal((await get(matrix + "&city=Hue&station=ng+t")).total_groups, 2);
+  assert.equal((await get(matrix + "&city=Hue&station=C")).total_groups, 0);
+  const first = await get(matrix + "&page_size=4");
+  assert.deepEqual([first.total_groups, first.total_readings], [7, 8]);
+  assert.deepEqual(first.groups.map((g) => g.metric), Array(4).fill("water_level_m"));
+  const second = await get(matrix + "&page_size=4&page=2");
+  assert.deepEqual(second.groups.map((g) => g.metric), ["rain_mm", "rain_mm", "discharge_m3s"]);
+  assert.equal((await get(matrix + "&metric=rain_mm")).total_groups, 2);
+  assert.equal((await get("matrix?" + date + "&source=vgtb")).total_groups, 4);
+  assert.equal((await get("matrix?" + date)).total_groups, 5);
+  const rows = await get("rows?" + date + "&source=vgtb&category=kttv");
+  assert.equal(rows.total, 2);
+  assert.equal(rows.raw_total, 2);
+});
+
+test("VGTB gauge search by name, code and city matches across views", async (t) => {
+  const { conn, get, baseUrl } = await kttvContext(t);
+  // The reservoir and rain station share location and code, but only the KTTV
+  // station should match these terms through the broadened search.
+  const categories = ["kttv", "reservoir"];
+  db.upsertReadings(conn, categories.map((category) => ({
+    source: "vgtb", station: category + "/71521", metric: "water_level_m", ts: "2026-12-07 08:00", value: 0,
+  })));
+  db.setStationProfiles(conn, categories.map((category) => [category, "Cẩm Lệ", "vgtb", category + "/71521"]));
+  conn.run("UPDATE stations SET city='TP. Đà Nẵng', uuid='71521' WHERE source IN ('vrain', 'vgtb')");
+  for (const term of ["cam le", "71521", "da nang"]) {
+    const station = encodeURIComponent(term);
+    const query = "from=2026-12-07&to=2026-12-07&station=" + station;
+    const rows = await get("rows?" + query);
+    assert.deepEqual([rows.total, rows.raw_total], [1, 1]);
+    assert.deepEqual(rows.rows.map((r) => [r.source, r.category]), [["vgtb", "kttv"]]);
+    for (const source of ["", "&source=vgtb"]) {
+      const stations = await get("stations?q=" + station + source);
+      assert.deepEqual(stations.map((s) => s.category), ["kttv"]);
+    }
+    assert.equal((await get("matrix?" + query)).total_groups, 1);
+    for (const category of ["", "kttv", "reservoir"]) {
+      const missing = await get("matrix?category=" + category + "&from=2026-12-08&to=2026-12-08&station=" + station);
+      const expected = category === "reservoir" ? [] : [["Cẩm Lệ", {}]];
+      assert.deepEqual(missing.groups.map((g) => [g.station, g.values]), expected);
+      assert.equal(missing.total_readings, 0);
+    }
+    const response = await fetch(baseUrl + "/export.xlsx?" + query);
+    assert.equal(response.headers.get("X-Rows"), "1");
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(await response.arrayBuffer());
+    assert.equal(wb.getWorksheet("VGTB").getRow(2).getCell(1).value, "Cẩm Lệ");
+  }
+  for (const term of ["%", "_"]) assert.deepEqual(await get("stations?q=" + encodeURIComponent(term)), []);
+});
+
+test("VGTB level filter and latest valid level are independent of other metrics", async (t) => {
+  const { conn, get } = await kttvContext(t);
+  const fields = await get("filters?source=vgtb&category=kttv");
+  assert.deepEqual(fields.metrics.map((m) => m.id), ["water_level_m"]);
+  db.upsertReadings(conn, [
+    ["kttv/A", "water_level_m", "08:00", 1.25], ["kttv/A", "water_level_m", "09:00", 0],
+    ["kttv/A", "water_level_m", "10:00", null], ["kttv/A", "discharge_m3s", "11:00", 12],
+    ["kttv/B", "discharge_m3s", "11:00", 4],
+  ].map(([station, metric, stamp, value]) => ({ source: "vgtb", station, metric, ts: "2026-12-07 " + stamp, value })));
+  db.setStationProfiles(conn, ["A", "B"].map((code) => ["kttv", code, "vgtb", "kttv/" + code]));
+  const [a, b] = await get("stations?source=vgtb&category=kttv");
+  assert.equal(a.last_ts, "2026-12-07 11:00");
+  assert.equal(a.last_level_ts, "2026-12-07 09:00");
+  assert.equal(a.last_level_m, 0);
+  assert.equal(b.last_level_m, null);
+  assert.equal(b.last_level_ts, null);
+});
+
 test("legacy rows filters exact hour in SQL", async () => {
   const ctx = createTempContext();
   const srv = await startTestServer(ctx);

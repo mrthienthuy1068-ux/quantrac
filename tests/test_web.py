@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import config
-from app.db import upsert_readings
+from app.db import set_station_profiles, upsert_readings
 from app.util import now_local
 from app.web import app
 
@@ -51,6 +51,117 @@ def test_matrix_filters_and_preserves_zero(client):
     assert data['total_groups'] == 1
     assert data['groups'][0]['values']['2026-12-07 08:00']['value'] == 0
     assert '2026-12-07 09:00' in data['times']
+
+
+def test_kttv_prioritizes_water_levels_before_pagination(client, db_conn):
+    upsert_readings(db_conn, [
+        dict(source='vrain', station=f'Rain {n}', metric='rain_mm', ts='2026-12-07 08:00', value=2, value_text=None)
+        for n in range(30)
+    ] + [dict(source='vgtb', station='kttv/71521', metric='water_level_m', ts='2026-12-07 08:00',
+              value=-0.25, value_text=None)])
+    set_station_profiles(db_conn, [('kttv', 'Cẩm Lệ', 'vgtb', 'kttv/71521')])
+    db_conn.commit()
+    query = 'from=2026-12-07&to=2026-12-07&category=kttv'
+    matrix = client.get('/api/matrix?' + query + '&page_size=2').json()
+    assert matrix['total_groups'] == 34
+    assert {group['station'] for group in matrix['groups']} == {'Cẩm Lệ', 'TTV River'}
+    rows = client.get('/api/rows?' + query + '&limit=3').json()['rows']
+    assert [row['metric_code'] for row in rows] == ['water_level_m'] * 3
+    assert all(row['ts'].endswith(':00') for row in rows)
+
+
+def test_kttv_matrix_keeps_gauges_without_readings_in_range(client, db_conn):
+    db_conn.executemany("INSERT INTO stations(source,station,uuid,city) VALUES ('vgtb',?,?,?)",
+                        [('kttv/' + code, code, 'Hue' if code in 'AB' else 'Da Nang') for code in 'ABCD'])
+    set_station_profiles(db_conn, [
+        ('kttv', 'Trùng tên' if code in 'AB' else code, 'vgtb', 'kttv/' + code) for code in 'ABCD'
+    ])
+    upsert_readings(db_conn, [
+        dict(source='vgtb', station='kttv/' + code, metric=metric, ts=f'2026-12-{day} 08:00', value=0, value_text=None)
+        for code, metric, day in [('A', 'water_level_m', '06'), ('C', 'water_level_m', '07'), ('D', 'discharge_m3s', '07')]
+    ])
+    date = 'from=2026-12-07&to=2026-12-07'
+    matrix = '/api/matrix?' + date + '&category=kttv'
+    for mode in ('latest', 'history'):
+        data = client.get(matrix + '&source=vgtb&metric=water_level_m&mode=' + mode).json()
+        assert (data['total_groups'], data['total_readings']) == (3, 1)
+        gauges = {g['uuid']: g for g in data['groups']}
+        assert gauges['A']['station'] == gauges['B']['station'] == 'Trùng tên'
+        assert gauges['A']['station_id'] != gauges['B']['station_id']
+        assert gauges['A']['values'] == gauges['B']['values'] == {}
+        assert gauges['C']['values']['2026-12-07 08:00']['value'] == 0
+    assert client.get(matrix + '&city=Hue&station=ng+t').json()['total_groups'] == 2
+    assert client.get(matrix + '&city=Hue&station=C').json()['total_groups'] == 0
+    first = client.get(matrix + '&page_size=4').json()
+    assert (first['total_groups'], first['total_readings']) == (7, 8)
+    assert [g['metric'] for g in first['groups']] == ['water_level_m'] * 4
+    second = client.get(matrix + '&page_size=4&page=2').json()
+    assert [g['metric'] for g in second['groups']] == ['rain_mm', 'rain_mm', 'discharge_m3s']
+    assert client.get(matrix + '&metric=rain_mm').json()['total_groups'] == 2
+    assert client.get('/api/matrix?' + date + '&source=vgtb').json()['total_groups'] == 4
+    assert client.get('/api/matrix?' + date).json()['total_groups'] == 5
+    rows = client.get('/api/rows?' + date + '&source=vgtb&category=kttv').json()
+    assert rows['total'] == rows['raw_total'] == 2
+
+
+def test_vgtb_gauge_search_by_name_code_and_city_matches_across_views(client, db_conn):
+    import io
+    from openpyxl import load_workbook
+
+    # The reservoir and rain station share location and code, but only the KTTV
+    # station should match these terms through the broadened search.
+    upsert_readings(db_conn, [
+        dict(source='vgtb', station=category + '/71521', metric='water_level_m',
+             ts='2026-12-07 08:00', value=0, value_text=None) for category in ('kttv', 'reservoir')
+    ])
+    set_station_profiles(db_conn, [(category, 'Cẩm Lệ', 'vgtb', category + '/71521') for category in ('kttv', 'reservoir')])
+    db_conn.execute("UPDATE stations SET city='TP. Đà Nẵng', uuid='71521' WHERE source IN ('vrain', 'vgtb')")
+    db_conn.commit()
+    for term in ('cam le', '71521', 'da nang'):
+        query = {'from': '2026-12-07', 'to': '2026-12-07', 'station': term}
+        rows = client.get('/api/rows', params=query).json()
+        assert rows['total'] == rows['raw_total'] == 1
+        assert [(r['source'], r['category']) for r in rows['rows']] == [('vgtb', 'kttv')]
+        for station_query in ({'q': term}, {'q': term, 'source': 'vgtb'}):
+            stations = client.get('/api/stations', params=station_query).json()
+            assert [s['category'] for s in stations] == ['kttv']
+        assert client.get('/api/matrix', params=query).json()['total_groups'] == 1
+        for category in ('', 'kttv', 'reservoir'):
+            missing = client.get('/api/matrix', params={
+                'category': category, 'from': '2026-12-08', 'to': '2026-12-08', 'station': term
+            }).json()
+            expected = [] if category == 'reservoir' else [('Cẩm Lệ', {})]
+            assert [(g['station'], g['values']) for g in missing['groups']] == expected
+            assert missing['total_readings'] == 0
+        export = client.get('/export.xlsx', params=query)
+        assert export.headers['X-Rows'] == '1'
+        wb = load_workbook(io.BytesIO(export.content), read_only=True)
+        try:
+            assert [r[0] for r in list(wb['VGTB'].values)[1:]] == ['Cẩm Lệ']
+        finally:
+            wb.close()
+    for term in ('%', '_'):
+        assert client.get('/api/stations', params={'q': term}).json() == []
+
+
+def test_vgtb_level_filter_and_latest_valid_level_independent_of_other_metrics(client, db_conn):
+    fields = client.get('/api/filters?source=vgtb&category=kttv').json()
+    assert [m['id'] for m in fields['metrics']] == ['water_level_m']
+    upsert_readings(db_conn, [
+        dict(source='vgtb', station=code, metric=metric, ts='2026-12-07 ' + stamp, value=value, value_text=None)
+        for code, metric, stamp, value in [
+            ('kttv/A', 'water_level_m', '08:00', 1.25), ('kttv/A', 'water_level_m', '09:00', 0),
+            ('kttv/A', 'water_level_m', '10:00', None), ('kttv/A', 'discharge_m3s', '11:00', 12),
+            ('kttv/B', 'discharge_m3s', '11:00', 4),
+        ]
+    ])
+    set_station_profiles(db_conn, [('kttv', code, 'vgtb', 'kttv/' + code) for code in 'AB'])
+    db_conn.commit()
+    a, b = client.get('/api/stations?source=vgtb&category=kttv').json()
+    assert a['last_ts'] == '2026-12-07 11:00'
+    assert a['last_level_ts'] == '2026-12-07 09:00'
+    assert a['last_level_m'] == 0
+    assert b['last_level_m'] is None and b['last_level_ts'] is None
 
 
 def test_legacy_rows_filters_exact_hour_in_sql(client):

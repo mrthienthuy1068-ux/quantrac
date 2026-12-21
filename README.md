@@ -166,6 +166,7 @@ Nếu giao diện VGTB hoặc dịch vụ đăng nhập gặp lỗi, ứng dụn
 
 | Dữ liệu | Đường dẫn GET | Nội dung |
 | --- | --- | --- |
+| Danh mục trạm KTTV | `kttv/stations?limit=500&offset=0` | Đọc lần lượt các trang theo mã `station_id` để lưu tên, địa phương, sông và ngưỡng báo động, kể cả khi trạm chưa có số đo |
 | Thủy văn KTTV | `kttv/matrix?from_date=YYYY-MM-DD&to_date=YYYY-MM-DD&frequency=1h` | Một dòng mỗi trạm, mực nước (m) theo giờ Việt Nam, mã trạm, sông, tỉnh và ba ngưỡng báo động |
 | Hồ thủy điện | `reservoirs` và `reservoirs/observations/matrix` | Danh mục hồ, thời điểm đo gần nhất, mực nước, dung tích, lưu lượng đến và các thành phần xả |
 | Hồ thủy lợi | `irrigation-reservoirs` và `irrigation-reservoirs/observations/matrix` | Danh mục hồ, huyện, mực nước, dung tích, % dung tích thiết kế và lưu lượng đến/xả |
@@ -173,7 +174,11 @@ Nếu giao diện VGTB hoặc dịch vụ đăng nhập gặp lỗi, ứng dụn
 
 Ứng dụng lấy ma trận KTTV của ngày hiện tại và mẫu mới nhất của các hồ. Với hồ có số liệu hôm nay, lần đầu hoặc khi thiếu hơn một giờ, ứng dụng đọc thêm chuỗi của ngày đó. Hồ chỉ có mẫu cũ vẫn giữ nguyên thời điểm gốc. Bảng giữ giá trị thiếu và loại các cột dự báo 12 giờ, các ô KTTV có dấu sao và các mốc tương lai.
 
-Chọn **Nguồn → Tất cả nguồn** hoặc **Vu Gia – Thu Bồn** và bấm **Áp dụng**. Mở **Danh mục trạm và hồ Vu Gia – Thu Bồn** để xem cả các hồ chưa có mẫu, lọc theo khu vực và tra ngưỡng mực nước nguồn công bố.
+Trong **Bộ lọc dữ liệu**, bấm **Mực nước KTTV · Vu Gia – Thu Bồn** để mở danh sách trạm và xem bảng mực nước. Nút này giữ khoảng ngày đã chọn và đặt lại các bộ lọc khác. Trong **Tìm trong danh mục**, nhập tên, mã trạm, sông hoặc địa phương, có thể gõ không dấu. Ví dụ, `cam le` tìm Cẩm Lệ (71521), `71529` tìm Nông Sơn, còn `da nang` tìm các trạm thuộc TP. Đà Nẵng. Bấm tên trạm để xem biểu đồ trong kỳ.
+
+Danh mục hiển thị mực nước gần nhất đã lưu kèm ngày giờ đo. Bảng bên dưới giữ tên trạm kể cả khi kỳ đã chọn chưa có mẫu. Chỉ số đo thực tế từ ma trận KTTV được đưa vào chuỗi và tệp Excel. Nếu danh mục tạm thời gián đoạn, ứng dụng tiếp tục dùng tên trạm từ ma trận và giữ các trạm đã lưu.
+
+Để xem thêm các hồ, chọn **Tất cả** trong **Nhóm quan trắc**, chọn **Nguồn → Vu Gia – Thu Bồn**, xóa bộ lọc chỉ tiêu nếu cần rồi bấm **Áp dụng**. Mở **Danh mục trạm và hồ Vu Gia – Thu Bồn** để lọc theo khu vực và tra ngưỡng mực nước.
 
 ### Xác thực và nhập dữ liệu từ tệp
 
@@ -206,7 +211,7 @@ Ví dụ sau minh họa cách ánh xạ **một tệp xuất của người vậ
 
 - Trong **Dữ liệu quan trắc**, chọn **Thủy văn (KTTV)**, **Hồ chứa**, **Hồ thủy lợi** hoặc **Tất cả**. Có thể lọc tiếp theo nguồn, tỉnh/thành, tên trạm/hồ, chỉ tiêu và ngày theo giờ Việt Nam.
 - **Mới nhất trong kỳ** hiển thị thời điểm, giá trị và chênh lệch giữa hai mẫu liền nhau của từng trạm và chỉ tiêu trong khoảng đã chọn. **Theo thời gian** hiển thị bảng diễn biến. Ô chênh lệch để trống bằng dấu gạch khi thiếu một trong hai giá trị.
-- Bấm **Áp dụng** sau khi đổi bộ lọc. Bảng, biểu đồ và **Tải Excel** dùng chung bộ lọc đã áp dụng. Bạn có thể tìm theo một phần tên trạm. Ký tự `%` và `_` được hiểu đúng là ký tự trong tên.
+- Bấm **Áp dụng** sau khi đổi bộ lọc. Bảng, biểu đồ và **Tải Excel** dùng chung bộ lọc đã áp dụng. Ô **Trạm / hồ** tìm theo một phần tên. Với trạm KTTV của VGTB, ô này còn hỗ trợ tên không dấu, mã trạm và tỉnh/thành. Ký tự `%` và `_` được hiểu đúng là ký tự trong tên.
 - Mỗi trang chứa 25 nhóm trạm/chỉ tiêu. Bảng **Theo thời gian** hiển thị 24 mốc mỗi lượt. Dùng **Khoảng trước** và **Khoảng tiếp** để xem các mốc còn lại. API giới hạn mỗi lần xem hoặc xuất qua web ở 31 ngày.
 - Bấm tên trạm trong bảng để mở biểu đồ của chỉ tiêu tương ứng và bảng số liệu chi tiết. Giá trị thiếu được giữ trống, không chuyển thành số 0 và không nối đường biểu đồ qua khoảng thiếu.
 - Trong **Nhật ký thu thập**, lọc theo nguồn và kết quả để xem thời điểm bắt đầu, kết thúc, số dòng thay đổi và thông báo. Nút **Làm mới** chỉ tải lại dữ liệu đã lưu.

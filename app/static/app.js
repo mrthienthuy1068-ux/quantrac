@@ -258,7 +258,7 @@ function renderSummary(unavailable = false) {
 
     const metrics = element("dl", "source-metrics");
     const summaryValues = [
-      ["Số trạm", formatNumber(result?.stations), ""],
+      [key === "vgtb" ? "Trạm, hồ có mẫu" : "Số trạm", formatNumber(result?.stations), ""],
       ["Dòng đã lưu", formatNumber(result?.rows), ""],
       ["Mẫu gần nhất", formatObservationTime(result?.last_ts), "source-latest"],
     ];
@@ -305,6 +305,7 @@ function syncFilterState() {
   const changed = Object.entries(draft).some(([key, value]) => value !== state.applied?.[key]);
   get("filters-dirty").hidden = !changed;
   get("apply").disabled = state.optionsLoading || (state.matrix.loading && !changed);
+  get("kttv-stations").disabled = state.optionsLoading;
 
   const day = today();
   for (const preset of presets) {
@@ -397,28 +398,68 @@ function siteArea(site) {
   return site.river || site.district || site.basin || "";
 }
 
+function searchKey(value) {
+  return value.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d");
+}
+
 function renderCatalog() {
+  const gauges = state.applied.category === "kttv";
+  const waterLevels = gauges && state.applied.metric === "water_level_m";
+  get("catalog-name").textContent = gauges ? "Trạm KTTV" : "Trạm / hồ";
+  get("catalog-group").hidden = gauges;
+  get("catalog-latest").textContent = waterLevels ? "Mực nước đã lưu gần nhất" : "Lần đo gần nhất đã lưu";
   const area = get("catalog-area").value;
-  const sites = state.catalog.filter((site) => !area || siteArea(site) === area);
+  const term = searchKey(get("catalog-search").value);
+  const sites = state.catalog.filter((site) => (!area || siteArea(site) === area)
+    && (!term || [site.station, site.uuid, site.city, site.river, site.basin, site.district]
+      .some((value) => value && searchKey(String(value)).includes(term))));
   const rows = document.createDocumentFragment();
+  const activeId = document.activeElement?.closest(".catalog-station")?.id;
+  let withData = 0;
   for (const site of sites) {
     const row = element("tr");
-    const name = element("td", "", site.station);
-    name.append(element("small", "", site.uuid));
+    const name = element("td");
+    const title = element("strong", "", site.station);
+    if (waterLevels) {
+      const button = element("button", "catalog-station");
+      button.id = "catalog-station-" + site.id;
+      button.type = "button";
+      button.setAttribute("aria-label", "Xem mực nước trạm " + site.station + " · " + site.uuid);
+      button.append(title, icon("chart"));
+      button.addEventListener("click", () => openStation({ ...site, station_id: site.id, metric: "water_level_m" }, button.id));
+      name.append(button);
+    } else name.append(title);
+    name.append(element("small", "", [site.uuid, site.city].filter(Boolean).join(" · ")));
     const levels = [["BĐ1", site.bd1], ["BĐ2", site.bd2], ["BĐ3", site.bd3], ["MNDBT", site.normal_level]]
       .filter(([, value]) => Number.isFinite(value)).map(([label, value]) => label + " " + formatNumber(value) + " m");
-    row.append(name, element("td", "", categoryNames[site.category]), element("td", "", siteArea(site) || MISSING),
-      element("td", "", levels.join(" · ") || MISSING), element("td", "", site.last_ts ? formatObservationTime(site.last_ts) : "Chưa có số liệu"));
+    const time = waterLevels ? site.last_level_ts : site.last_ts;
+    const last = element("td");
+    if (time) {
+      withData++;
+      if (waterLevels) last.append(element("strong", "", formatNumber(site.last_level_m) + " m"));
+      last.append(element(waterLevels ? "small" : "span", "", formatObservationTime(time)));
+    } else {
+      last.textContent = "Chưa có số liệu";
+    }
+    row.append(name);
+    if (!gauges) row.append(element("td", "", categoryNames[site.category]));
+    row.append(element("td", "", siteArea(site) || MISSING), last, element("td", "", levels.join(" · ") || MISSING));
     rows.append(row);
   }
   get("catalog-body").replaceChildren(rows);
-  get("catalog-count").textContent = sites.length + " trạm / hồ · " + sites.filter((s) => s.last_ts).length + " có số liệu đã lưu";
+  if (activeId) get(activeId)?.focus({ preventScroll: true });
+  const saved = withData ? withData + " có số liệu đã lưu" : "Chưa có số liệu đã lưu";
+  get("catalog-count").textContent = sites.length
+    ? sites.length + (gauges ? " trạm" : " trạm / hồ") + " · " + saved
+    : state.catalog.length ? "Không tìm thấy trạm hoặc hồ phù hợp." : "Chưa có trạm hoặc hồ nào theo bộ lọc đã áp dụng.";
 }
 
 function loadCatalog() {
   const panel = get("site-catalog");
   const { source, city, category, station } = state.applied;
   panel.hidden = Boolean(source && source !== "vgtb");
+  panel.querySelector("summary").textContent = category === "kttv"
+    ? "Danh sách trạm KTTV Vu Gia – Thu Bồn" : "Danh mục trạm và hồ Vu Gia – Thu Bồn";
   cancel("catalog");
   if (!panel.open || panel.hidden || state.view !== "data") return;
   get("catalog-count").textContent = "Đang tải danh mục…";
@@ -441,6 +482,11 @@ function loadCatalog() {
 
 function latestCells(row, values) {
   const times = Object.keys(values).sort();
+  if (!times.length) {
+    row.append(element("td", "no-observations", "Chưa có số liệu"), element("td", "latest-value", MISSING),
+      element("td", "", MISSING), element("td", "latest-value", MISSING));
+    return;
+  }
   const ts = times.at(-1);
   const previousTs = times.at(-2);
   const latest = values[ts];
@@ -460,8 +506,10 @@ function renderMatrix() {
   const hasRows = Boolean(data?.groups.length);
   get("matrix-scroll").hidden = !hasRows;
   const latest = matrix.mode === "latest";
-  get("time-navigation").hidden = !hasRows || latest;
+  const noTimes = !latest && !data?.times.length;
+  get("time-navigation").hidden = !hasRows || latest || noTimes;
   get("matrix-table").classList.toggle("latest-table", latest);
+  get("matrix-table").classList.toggle("no-times", noTimes);
   get("matrix-table").caption.textContent = latest ? "Mẫu mới nhất và chênh lệch so với mẫu liền trước trong kỳ" : "Số liệu theo trạm, chỉ tiêu và thời điểm (giờ Việt Nam)";
   setPageControls("matrix", data?.total_groups ?? 0, data?.groups.length ?? 0);
   if (!data) return;
@@ -497,7 +545,7 @@ function renderMatrix() {
   const metricHeading = element("th", "sticky-metric", "Chỉ tiêu");
   for (const heading of [stationHeading, metricHeading]) {
     heading.scope = "col";
-    heading.rowSpan = latest ? 1 : 2;
+    heading.rowSpan = latest || noTimes ? 1 : 2;
     days.append(heading);
   }
   let dayHeader;
@@ -507,6 +555,10 @@ function renderMatrix() {
       th.scope = "col";
       days.append(th);
     }
+  } else if (noTimes) {
+    const heading = element("th", "", "Số liệu trong kỳ");
+    heading.scope = "col";
+    days.append(heading);
   } else times.forEach((ts, index) => {
     const startsDay = index === 0 || ts.slice(0, 10) !== times[index - 1].slice(0, 10);
     if (startsDay) {
@@ -520,7 +572,7 @@ function renderMatrix() {
     hour.scope = "col";
     hours.append(hour);
   });
-  get("matrix-head").replaceChildren(...(latest ? [days] : [days, hours]));
+  get("matrix-head").replaceChildren(...(latest || noTimes ? [days] : [days, hours]));
 
   const active = document.activeElement?.closest(".station-button")?.dataset;
   const body = document.createDocumentFragment();
@@ -542,8 +594,10 @@ function renderMatrix() {
     const metric = element("td", "sticky-metric");
     metric.append(element("span", "metric-label", group.metric_label));
     if (group.unit) metric.append(element("small", "", group.unit));
+    if (!latest && !noTimes && !Object.keys(group.values).length) metric.append(element("small", "", "Chưa có số liệu"));
     row.append(station, metric);
     if (latest) latestCells(row, group.values);
+    else if (noTimes) row.append(element("td", "no-observations", "Chưa có số liệu"));
     else times.forEach((ts, index) => {
       const reading = group.values[ts];
       const missing = !Number.isFinite(reading?.value);
@@ -830,8 +884,9 @@ function loadSeries(detail) {
   });
 }
 
-function openStation(group) {
+function openStation(group, catalogButtonId = null) {
   state.detail = {
+    catalogButtonId,
     stationId: String(group.station_id),
     metric: group.metric,
     query: { station_id: group.station_id, metric: group.metric, from: state.applied.from, to: state.applied.to },
@@ -936,8 +991,7 @@ function validateDates(draft) {
   return null;
 }
 
-get("data-filters").addEventListener("submit", (event) => {
-  event.preventDefault();
+function applyFilters(openGauges = false) {
   if (state.optionsLoading) return;
   const draft = filterDraft();
   const invalid = validateDates(draft);
@@ -948,13 +1002,42 @@ get("data-filters").addEventListener("submit", (event) => {
   }
   notice("filters-notice", state.optionsError);
   notice("export-notice");
+  if (openGauges || ["category", "source", "city", "station"].some((key) => state.applied[key] !== draft[key])) {
+    get("catalog-search").value = "";
+    get("catalog-area").value = "";
+  }
   state.applied = draft;
   void loadCatalog();
   void loadMatrix(1, true);
+  if (openGauges) {
+    const panel = get("site-catalog");
+    panel.open = true;
+    panel.querySelector(".table-scroll").scrollTo(0, 0);
+    panel.querySelector("summary").focus({ preventScroll: true });
+    panel.scrollIntoView({ block: "start" });
+  }
+}
+
+get("data-filters").addEventListener("submit", (event) => {
+  event.preventDefault();
+  applyFilters();
+});
+
+get("kttv-stations").addEventListener("click", async () => {
+  const form = get("data-filters");
+  form.elements.category.value = "kttv";
+  controls.source.value = "vgtb";
+  controls.city.value = "";
+  controls.station.value = "";
+  await loadOptions();
+  if (state.optionsLoading || state.optionsError || form.elements.category.value !== "kttv" || controls.source.value !== "vgtb") return;
+  controls.metric.value = "water_level_m";
+  applyFilters(true);
 });
 
 get("site-catalog").addEventListener("toggle", () => void loadCatalog());
 get("catalog-area").addEventListener("change", renderCatalog);
+get("catalog-search").addEventListener("input", renderCatalog);
 
 for (const preset of presets) {
   preset.addEventListener("click", () => {
@@ -1019,7 +1102,7 @@ dialog.addEventListener("close", () => {
   cancel("series");
   const detail = state.detail;
   state.detail = null;
-  const trigger = [...get("matrix-body").querySelectorAll(".station-button")].find(
+  const trigger = get(detail?.catalogButtonId) || [...get("matrix-body").querySelectorAll(".station-button")].find(
     (button) => button.dataset.stationId === detail?.stationId && button.dataset.metric === detail.metric,
   );
   if (state.view === "data") (trigger || get("matrix-scroll")).focus({ preventScroll: true });

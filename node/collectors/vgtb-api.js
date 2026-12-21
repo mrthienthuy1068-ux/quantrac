@@ -23,15 +23,17 @@ function requestHeaders(url, bearer = false) {
   return headers;
 }
 
+class AccessDenied extends Error {}
+
 async function login(fetchJson) {
   const url = new URL(api.login, baseUrl);
   if (url.origin !== baseUrl.origin || url.username || url.password) {
-    throw new Error("Địa chỉ đăng nhập phải thuộc máy chủ VGTB");
+    throw new AccessDenied("Địa chỉ đăng nhập phải thuộc máy chủ VGTB");
   }
   const username = process.env.VGTB_USERNAME?.trim();
   const password = process.env.VGTB_PASSWORD;
   if (!username || !password) {
-    throw new Error("VGTB yêu cầu xác thực (HTTP 401). Đặt VGTB_USERNAME và VGTB_PASSWORD hoặc VGTB_TOKEN.");
+    throw new AccessDenied("VGTB yêu cầu xác thực (HTTP 401). Đặt VGTB_USERNAME và VGTB_PASSWORD hoặc VGTB_TOKEN.");
   }
   let response;
   try {
@@ -43,21 +45,43 @@ async function login(fetchJson) {
       signal: AbortSignal.timeout(30_000),
     });
   } catch {
-    throw new Error("Không kết nối được máy chủ đăng nhập VGTB");
+    throw new AccessDenied("Không kết nối được máy chủ đăng nhập VGTB");
   }
-  if (response.status !== 200) throw new Error("Đăng nhập VGTB trả về HTTP " + response.status);
+  if (response.status !== 200) throw new AccessDenied("Đăng nhập VGTB trả về HTTP " + response.status);
   let payload;
   try {
     payload = await response.json();
   } catch {
-    throw new Error("Phản hồi đăng nhập VGTB không phải JSON");
+    throw new AccessDenied("Phản hồi đăng nhập VGTB không phải JSON");
   }
   const token = payload?.access_token;
   const type = payload?.token_type === undefined ? "bearer" : payload.token_type;
   if (typeof token !== "string" || !token || /[^!-~]/.test(token) || String(type).toLowerCase() !== "bearer") {
-    throw new Error("Phản hồi đăng nhập VGTB thiếu Bearer token hợp lệ");
+    throw new AccessDenied("Phản hồi đăng nhập VGTB thiếu Bearer token hợp lệ");
   }
   return token;
+}
+
+async function kttvCatalog(read) {
+  const stations = new Map();
+  let total;
+  do {
+    const page = await read(api.kttv_stations, { limit: 500, offset: stations.size });
+    total ??= page?.total;
+    if (!Number.isSafeInteger(total) || page.total !== total || !Array.isArray(page.items) ||
+        !page.items.length || stations.size + page.items.length > total) {
+      throw new Error("Danh mục trạm KTTV chưa đầy đủ");
+    }
+    for (const item of page.items) {
+      const code = item?.station_id;
+      if ((typeof code !== "string" && !Number.isSafeInteger(code)) || !String(code).trim() ||
+          stations.has(String(code)) || typeof item.name !== "string" || !item.name.trim()) {
+        throw new Error("Danh mục trạm KTTV không hợp lệ");
+      }
+      stations.set(String(code), item);
+    }
+  } while (stations.size < total);
+  return stations;
 }
 
 async function download(conn, timestamp, fetchJson = fetch, day = todayLocal()) {
@@ -72,11 +96,28 @@ async function download(conn, timestamp, fetchJson = fetch, day = todayLocal()) 
       headers = { ...headers, Authorization: "Bearer " + await login(fetchJson) };
       res = await get();
     }
-    if (res.status !== 200) throw new Error("VGTB " + route + " trả về HTTP " + res.status);
+    if (res.status !== 200) {
+      const Failure = res.status === 401 || res.status === 403 ? AccessDenied : Error;
+      throw new Failure("VGTB " + route + " trả về HTTP " + res.status);
+    }
     return res.json();
   }
   const kttv = await read(api.kttv, { from_date: day, to_date: day, frequency: "1h" });
   const data = { format, day, kttv };
+  let gauges;
+  try {
+    gauges = await kttvCatalog(read);
+  } catch (error) {
+    if (error instanceof AccessDenied) throw error;
+    console.warn("Không tải được danh mục trạm KTTV, dùng thông tin trạm trong ma trận.");
+  }
+  if (gauges) {
+    // Save names even if there are no observations or a later reservoir request fails.
+    const sites = JSON.stringify({ kttv: { rows: [...gauges.values()] } });
+    const { stations, profiles } = parseSites(conn, sites, nowUtcIso());
+    saveObservations(conn, stations, profiles, new Map(), null, { live: false });
+    data.synced_kttv_ids = [...gauges.keys()];
+  }
   const latest = conn.prepare(`SELECT MAX(ts) AS last FROM readings WHERE station_id=(
     SELECT id FROM stations WHERE source='vgtb' AND station=?)`);
   for (const [category, route] of Object.entries(api.collections)) {
@@ -97,6 +138,26 @@ async function download(conn, timestamp, fetchJson = fetch, day = todayLocal()) 
   return data;
 }
 
+function parseSites(conn, payload, capturedAt, catalogIds = new Set()) {
+  const sitesSql = fs.readFileSync(path.join(appDir, "vgtb_sites.sql"), "utf8");
+  const stations = new Map();
+  const profiles = [];
+  const siteKeys = new Map();
+  for (const s of conn.all(sitesSql, payload)) {
+    const station = s.category + "/" + s.code;
+    const remote = s.category + "/" + s.remote_id;
+    if (stations.has(station) || siteKeys.has(remote)) throw new Error("Danh mục VGTB trùng mã trạm / hồ trong cùng nhóm");
+    siteKeys.set(remote, station);
+    if (s.category === "kttv" && catalogIds.has(String(s.code))) continue;
+    if ([s.code, s.remote_id, s.name].some((key) => key == null || !String(key).trim())) {
+      throw new Error("Danh mục VGTB thiếu mã hoặc tên trạm / hồ");
+    }
+    stations.set(station, { source: "vgtb", station, uuid: String(s.code), city: s.city, extra: s.extra, updated_at: capturedAt });
+    profiles.push([s.category, s.name, "vgtb", station]);
+  }
+  return { stations, profiles, siteKeys };
+}
+
 function importSnapshot(conn, data, runId, timestamp, { live = false } = {}) {
   if (!data.day) throw new Error("Thiếu ngày truy vấn ma trận KTTV");
   dateRange(data.day, data.day);
@@ -110,22 +171,9 @@ function importSnapshot(conn, data, runId, timestamp, { live = false } = {}) {
     }
   }
   const payload = JSON.stringify(data);
-  const sitesSql = fs.readFileSync(path.join(appDir, "vgtb_sites.sql"), "utf8");
+  const catalogIds = new Set(live ? data.synced_kttv_ids : []);
+  const { stations, profiles, siteKeys } = parseSites(conn, payload, data.captured_at, catalogIds);
   const samplesSql = fs.readFileSync(path.join(appDir, "vgtb_samples.sql"), "utf8");
-  const stations = new Map();
-  const profiles = [];
-  const siteKeys = new Map();
-  for (const s of conn.all(sitesSql, payload)) {
-    if ([s.code, s.remote_id, s.name].some((key) => key == null || !String(key).trim())) {
-      throw new Error("Danh mục VGTB thiếu mã hoặc tên trạm / hồ");
-    }
-    const station = s.category + "/" + s.code;
-    const remote = s.category + "/" + s.remote_id;
-    if (stations.has(station) || siteKeys.has(remote)) throw new Error("Danh mục VGTB trùng mã trạm / hồ trong cùng nhóm");
-    siteKeys.set(remote, station);
-    stations.set(station, { source: "vgtb", station, uuid: String(s.code), city: s.city, extra: s.extra, updated_at: data.captured_at });
-    profiles.push([s.category, s.name, "vgtb", station]);
-  }
   const readings = new Map();
   for (const r of conn.all(samplesSql, payload, JSON.stringify(api.metrics))) {
     const ts = timestamp(r.ts);

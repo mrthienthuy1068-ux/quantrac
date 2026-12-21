@@ -11,6 +11,7 @@ from .config import EXPORT_DIR
 from .db import connect
 from .display import _sort_key
 from .metrics import CATEGORIES, METRIC_LABELS, METRIC_UNITS, SOURCE_LABELS, SOURCE_SHEETS, metric_label
+from .queries import station_match
 from .util import day_bounds, now_local, observation_ts as fmt_ts
 
 MAX_COLUMNS = 16_384
@@ -27,9 +28,9 @@ def _selection(sources, lo, hi, station_like, city, metric, category):
     clauses = [f"s.source IN ({placeholders})", "r.ts BETWEEN ? AND ?"]
     params = [*sources, lo, hi]
     if station_like:
-        literal = station_like.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        clauses.append("s.station LIKE ? ESCAPE '\\'")
-        params.append(f"%{literal}%")
+        clause, search = station_match(station_like)
+        clauses.append(clause)
+        params.extend(search)
     if city:
         clauses.append("s.city = ?")
         params.append(city)

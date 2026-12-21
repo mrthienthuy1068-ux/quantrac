@@ -7,6 +7,7 @@ const ExcelJS = require("exceljs");
 const config = require("./config");
 const { connect } = require("./db");
 const { CATEGORIES, METRIC_LABELS, METRIC_UNITS, SOURCE_LABELS, SOURCE_SHEETS, metricLabel } = require("./metrics");
+const { stationMatch } = require("./queries");
 const { dayBounds, observationTs: fmtTs, nowLocalParts } = require("./util");
 
 const MAX_COLUMNS = 16_384;
@@ -21,12 +22,9 @@ function selection(sources, lo, hi, stationLike, city, metric, category) {
   const clauses = [`s.source IN (${placeholders})`, "r.ts BETWEEN ? AND ?"];
   const params = [...sources, lo, hi];
   if (stationLike) {
-    const literal = String(stationLike)
-      .replace(/\\/g, "\\\\")
-      .replace(/%/g, "\\%")
-      .replace(/_/g, "\\_");
-    clauses.push("s.station LIKE ? ESCAPE '\\'");
-    params.push(`%${literal}%`);
+    const [clause, search] = stationMatch(stationLike);
+    clauses.push(clause);
+    params.push(...search);
   }
   if (city) {
     clauses.push("s.city = ?");

@@ -78,7 +78,7 @@ def seed_database(root: Path, data_dir: str):
 def main():
     from playwright.sync_api import sync_playwright
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    from monitoring_browser import check_monitoring
+    from monitoring_browser import check_monitoring, seed_kttv_catalog
 
     root = Path(__file__).resolve().parents[2]
     with tempfile.TemporaryDirectory(prefix="quantrac-node-browser-") as data_dir:
@@ -100,6 +100,7 @@ def main():
             "VGTB_CONFIG": str(root / "tests/fixtures/vgtb/feeds.json"),
         }
         subprocess.run(["node", "node/collect.js", "--source", "vgtb"], cwd=root, env=env, check=True)
+        seed_kttv_catalog(data_dir)
         proc = subprocess.Popen(
             ["node", "index.js"],
             cwd=root,

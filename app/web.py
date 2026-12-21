@@ -138,22 +138,30 @@ def stations(source: str | None = None, city: str | None = Query(None, max_lengt
              q: str | None = Query(None, max_length=200), limit: int = Query(200, ge=1, le=500),
              category: str | None = None, conn=Depends(database)):
     valid_source(source)
-    sql, params = 'SELECT id,source,station,city,category,uuid FROM monitoring_stations WHERE 1=1', []
+    sql, params = 'SELECT id,source,station,city,category,uuid FROM monitoring_stations s WHERE 1=1', []
     if source == 'vgtb':
-        sql = 'SELECT id,source,station,city,category,uuid,basin,river,district,bd1,bd2,bd3,normal_level,last_epoch FROM vgtb_catalog WHERE 1=1'
+        sql = """SELECT s.id,source,station,city,category,uuid,basin,river,district,bd1,bd2,bd3,normal_level,last_epoch,
+                        level.value AS last_level_m, level.ts AS last_level_epoch
+                 FROM vgtb_catalog s LEFT JOIN readings level ON level.id=(
+                     SELECT id FROM readings WHERE station_id=s.id AND metric='water_level_m' AND value IS NOT NULL
+                     ORDER BY ts DESC LIMIT 1
+                 ) WHERE 1=1"""
     for field, value in [('source', source), ('city', city), ('category', valid_category(category))]:
         if value:
             sql += f' AND {field}=?'
             params.append(value)
     if q:
-        sql += " AND station LIKE ? ESCAPE '\\'"
-        params.append(queries.like_pattern(q))
+        clause, search = queries.station_match(q)
+        sql += " AND " + clause
+        params.extend(search)
     sql += ' ORDER BY source,city COLLATE VI,station COLLATE VI LIMIT ?'
     result = [dict(r) for r in conn.execute(sql, [*params, limit])]
     if source == 'vgtb':
         for item in result:
             epoch = item.pop('last_epoch')
             item['last_ts'] = observation_ts(epoch) if epoch is not None else None
+            level_epoch = item.pop('last_level_epoch')
+            item['last_level_ts'] = observation_ts(level_epoch) if level_epoch is not None else None
     return result
 
 
@@ -183,6 +191,8 @@ def filter_options(source: str | None = None, city: str | None = Query(None, max
             if not category or group == category:
                 ids.update(metrics)
     if 'vgtb' in sources:
+        if category == 'kttv':
+            ids.add('water_level_m')
         ids.update(r[0] for r in conn.execute(
             f"SELECT DISTINCT r.metric {queries.JOIN} WHERE s.source='vgtb' AND {where}", params))
     return {'cities': cities, 'sources': available,

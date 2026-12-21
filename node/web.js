@@ -230,9 +230,14 @@ function createApp({ publicDir = PUBLIC_DIR } = {}) {
       const q = parseStringOpt(req.query.q, 200);
       const limit = parseIntParam(req.query.limit, 200, { min: 1, max: 500, name: "limit" });
 
-      let sql = "SELECT id,source,station,city,category,uuid FROM monitoring_stations WHERE 1=1";
+      let sql = "SELECT id,source,station,city,category,uuid FROM monitoring_stations s WHERE 1=1";
       if (source === "vgtb") {
-        sql = "SELECT id,source,station,city,category,uuid,basin,river,district,bd1,bd2,bd3,normal_level,last_epoch FROM vgtb_catalog WHERE 1=1";
+        sql = `SELECT s.id,source,station,city,category,uuid,basin,river,district,bd1,bd2,bd3,normal_level,last_epoch,
+                      level.value AS last_level_m,level.ts AS last_level_epoch
+               FROM vgtb_catalog s LEFT JOIN readings level ON level.id=(
+                 SELECT id FROM readings WHERE station_id=s.id AND metric='water_level_m' AND value IS NOT NULL
+                 ORDER BY ts DESC LIMIT 1
+               ) WHERE 1=1`;
       }
       const params = [];
       for (const [field, value] of [
@@ -246,15 +251,18 @@ function createApp({ publicDir = PUBLIC_DIR } = {}) {
         }
       }
       if (q) {
-        sql += " AND station LIKE ? ESCAPE '\\'";
-        params.push(queries.likePattern(q));
+        const [clause, search] = queries.stationMatch(q);
+        sql += " AND " + clause;
+        params.push(...search);
       }
       sql += " ORDER BY source,vi_sort(city),vi_sort(station),station LIMIT ?";
       const items = conn.all(sql, ...params, limit);
       if (source === "vgtb") {
         for (const item of items) {
           item.last_ts = item.last_epoch === null ? null : observationTs(item.last_epoch);
+          item.last_level_ts = item.last_level_epoch === null ? null : observationTs(item.last_level_epoch);
           delete item.last_epoch;
+          delete item.last_level_epoch;
         }
       }
       res.json(items);
@@ -306,6 +314,7 @@ function createApp({ publicDir = PUBLIC_DIR } = {}) {
         }
       }
       if (activeSources.has("vgtb")) {
+        if (category === "kttv") known.add("water_level_m");
         const observed = conn.all(`SELECT DISTINCT r.metric ${queries.JOIN} WHERE s.source='vgtb' AND ${where}`, ...params);
         observed.forEach((r) => known.add(r.metric));
       }

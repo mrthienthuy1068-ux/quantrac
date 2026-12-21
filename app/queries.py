@@ -1,6 +1,7 @@
 """Bounded SQL queries for the monitoring views."""
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 
 from . import config
 from .metrics import METRIC_UNITS, SOURCE_LABELS, metric_label
@@ -20,11 +21,29 @@ class Filters:
 
 HOURLY = "NOT (s.source='buonkuop' AND lower(s.station) LIKE 'ttv %' AND r.ts % 3600 != 0)"
 JOIN = "FROM readings r JOIN monitoring_stations s ON s.id=r.station_id"
-ORDER = "CASE s.source WHEN 'vrain' THEN 0 ELSE 1 END, vi_sort(s.city), vi_sort(s.station), s.id, r.metric, r.ts"
+ORDER = "CASE s.source WHEN 'vrain' THEN 0 ELSE 1 END, vi_sort(s.city), vi_sort(s.station), s.id, r.metric"
+MISSING_KTTV = Path(__file__).with_name("missing_kttv.sql").read_text(encoding="utf-8")
+
+
+def display_order(filters):
+    # Prioritize gauges before paging through potentially thousands of rain stations.
+    return "CASE r.metric WHEN 'water_level_m' THEN 0 ELSE 1 END, " + ORDER if filters.category == 'kttv' else ORDER
 
 
 def like_pattern(text):
     return '%' + text.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%'
+
+
+def station_match(text):
+    # Preserve name matching elsewhere. Only VGTB gauges also search by
+    # accent-insensitive name, station code or province.
+    clause = r"""(s.station LIKE ? ESCAPE '\' OR (
+        s.source='vgtb' AND s.category='kttv' AND (
+            instr(vi_sort(s.station), NULLIF(vi_sort(?), '')) > 0
+            OR instr(vi_sort(s.uuid), NULLIF(vi_sort(?), '')) > 0
+            OR instr(vi_sort(s.city), NULLIF(vi_sort(?), '')) > 0
+        )))"""
+    return clause, [like_pattern(text), text, text, text]
 
 
 def predicate(filters, *, display=True):
@@ -36,8 +55,9 @@ def predicate(filters, *, display=True):
             clauses.append(f"s.{field}=?")
             params.append(value)
     if filters.station:
-        clauses.append("s.station LIKE ? ESCAPE '\\'")
-        params.append(like_pattern(filters.station))
+        clause, search = station_match(filters.station)
+        clauses.append(clause)
+        params.extend(search)
     if filters.metric:
         clauses.append("r.metric=?")
         params.append(filters.metric)
@@ -54,17 +74,29 @@ def display_note(filters):
 
 def matrix(conn, filters, page, page_size, *, latest=False):
     where, params = predicate(filters)
-    grouped = f"{JOIN} WHERE {where} GROUP BY s.id,r.metric"
+    lo, hi = day_bounds(filters.start, filters.end)
+    grouped = f"SELECT s.id station_id,r.metric,COUNT(*) n {JOIN} WHERE {where} GROUP BY s.id,r.metric"
+    # A direct station search also works from "Tất cả". Keep the unfiltered
+    # landing page limited to groups with actual observations.
+    if (filters.category in (None, 'kttv') and filters.source in (None, 'vgtb')
+            and filters.metric in (None, 'water_level_m')
+            and any((filters.category, filters.source, filters.city, filters.station, filters.metric))):
+        grouped += " UNION ALL " + MISSING_KTTV
+        params.extend((filters.city, filters.city, lo, hi))
+        if filters.station:
+            clause, search = station_match(filters.station)
+            grouped += " AND " + clause
+            params.extend(search)
     counts = conn.execute(
-        f"SELECT COUNT(*) groups, COALESCE(SUM(n),0) readings FROM (SELECT COUNT(*) n {grouped})", params
+        f"SELECT COUNT(*) groups, COALESCE(SUM(n),0) readings FROM ({grouped})", params
     ).fetchone()
     selected = conn.execute(
-        f"SELECT s.id station_id,s.station,s.source,s.city,s.category,s.uuid,r.metric {grouped} "
-        f"ORDER BY {ORDER} LIMIT ? OFFSET ?", [*params, page_size, (page - 1) * page_size],
+        "SELECT r.station_id,s.station,s.source,s.city,s.category,s.uuid,r.metric "
+        f"FROM ({grouped}) r JOIN monitoring_stations s ON s.id=r.station_id "
+        f"ORDER BY {display_order(filters)} LIMIT ? OFFSET ?", [*params, page_size, (page - 1) * page_size],
     ).fetchall()
-    lo, hi = day_bounds(filters.start, filters.end)
     times = set()
-    if not latest and filters.source != 'vgtb' and filters.category != 'irrigation':
+    if not latest and counts['readings'] and filters.source != 'vgtb' and filters.category != 'irrigation':
         times.update(fmt_ts(ts) for ts in range(lo, hi + 1, 3600))
     order = "DESC LIMIT 2" if latest else "ASC"
     groups = []
@@ -93,7 +125,7 @@ def reading_page(conn, filters, limit, offset):
     raw_total = conn.execute(f"SELECT COUNT(*) {JOIN} WHERE {raw_where}", raw_params).fetchone()[0]
     records = conn.execute(
         f"SELECT s.id station_id,s.source,s.station,s.city,s.category,s.uuid,r.ts,r.metric,r.value,r.value_text {JOIN} "
-        f"WHERE {where} ORDER BY {ORDER} LIMIT ? OFFSET ?", [*params, limit, offset],
+        f"WHERE {where} ORDER BY {display_order(filters)}, r.ts LIMIT ? OFFSET ?", [*params, limit, offset],
     )
     rows = [dict(station_id=r['station_id'], source=r['source'], station=r['station'], city=r['city'], category=r['category'], uuid=r['uuid'],
         ts=fmt_ts(r['ts']), metric=metric_label(r['metric']), metric_code=r['metric'],
