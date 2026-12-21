@@ -1,7 +1,9 @@
 """Exercise the shared monitoring UI against each runtime's real endpoints."""
 
+import re
 import sqlite3
 from contextlib import closing
+from datetime import date, timedelta
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -9,8 +11,17 @@ from playwright.sync_api import expect
 
 
 def seed_kttv_catalog(data_dir):
-    """Add two named stations with no readings to the smoke test's temporary database."""
+    """Seed a real threshold field on one fixture gauge and two gauges without readings."""
     with closing(sqlite3.connect(Path(data_dir) / "quantrac.db")) as conn, conn:
+        conn.execute("""
+            UPDATE stations SET extra = json_object('river', 'Sông thử', 'bd1', 1.25)
+            WHERE source = 'vgtb' AND station = 'kttv/01'
+        """)
+        conn.executemany("""
+            INSERT INTO readings(station_id, ts, metric, value)
+            SELECT id, unixepoch('2026-12-05T00:00:00+07:00') + ? * 3600, 'water_level_m', ?
+            FROM stations WHERE source='vgtb' AND station='kttv/02'
+        """, [(0, -.2), (1, -.1), (2, None), (3, .25), (4, .4), (9, .3), (10, .1 + .2)])
         for code, name, river in [("71521", "Cẩm Lệ", "Cẩm Lệ"), ("71529", "Nông Sơn", "Thu Bồn")]:
             station = conn.execute("""
                 INSERT INTO stations(source, station, city, uuid, extra)
@@ -20,17 +31,167 @@ def seed_kttv_catalog(data_dir):
                          (station.lastrowid, name))
 
 
-def check_monitoring(page):
+def check_rain_chart(page, shots):
+    # The first page of time columns is empty. The chart must load the entire
+    # range, including yesterday's 23 actual samples and gap at 04:00.
+    page.locator('[data-preset="yesterday"]').click()
+    yesterday = date.fromisoformat(page.locator("#filter-to").input_value())
+    page.locator("#filter-from").fill((yesterday - timedelta(days=1)).isoformat())
+    page.locator("#filter-station").fill("Trạm 01")
+    page.locator("#apply").click()
+    rows = page.locator("#matrix-body tr")
+    expect(rows).to_have_count(2)
+    expect(page.locator("#matrix-head .sticky-chart")).to_have_text("Biểu đồ")
+    rain = rows.filter(has_text="Lượng mưa trong giờ")
+    expect(rain.locator(".sticky-metric")).to_be_hidden()
+    expect(rain.locator(".station-metric")).to_be_visible()
+    expect(rain.locator(".station-metric")).to_contain_text("mm")
+    button = rain.locator(".chart-button")
+    expect(button).to_have_attribute("aria-expanded", "false")
+    expect(page.locator("#station-panel")).to_be_hidden()
+    left = button.bounding_box()["x"]
+    page.locator("#matrix-scroll").evaluate("el => el.scrollLeft = el.scrollWidth")
+    assert abs(button.bounding_box()["x"] - left) < 1
+    button.press("Enter")
+    expect(page.locator("#station-dock #station-panel")).to_be_visible()
+    expect(page.locator("#station-dialog")).to_be_hidden()
+    expect(button).to_have_attribute("aria-expanded", "true")
+    expect(page.locator("#series-body tr")).to_have_count(48)
+    expect(page.locator("#series-chart .bar").first).to_be_visible()
+    expect(page.locator("#series-chart .zero")).to_have_count(3)
+    stats = page.locator("#series-stats")
+    expect(stats).to_contain_text("Tổng lượng mưa")
+    expect(stats).to_contain_text("102,7")
+    expect(stats).to_contain_text("4,47")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.screenshot(path=str(shots / "rain-390.png"), full_page=True)
+    for period, count in [("6", 6), ("12", 12), ("24", 24), ("all", 48)]:
+        tab = page.locator(f'#chart-periods button[data-hours="{period}"]')
+        tab.click()
+        expect(tab).to_have_attribute("aria-pressed", "true")
+        expect(page.locator("#series-body tr")).to_have_count(count)
+        if count == 6:
+            expect(stats).to_contain_text("32,5")
+            expect(page.locator("#series-body tr").first).to_contain_text("18:00")
+    page.locator("#time-next").click()
+    expect(button).to_have_attribute("aria-expanded", "true")
+    for mode in ("latest", "history"):
+        page.locator(f'[data-mode="{mode}"]').click()
+        expect(page.locator("#matrix-scroll")).to_have_attribute("aria-busy", "false")
+        expect(button).to_have_attribute("aria-expanded", "true")
+    # A failed refresh must mark the visible data as stale, then recover in place.
+    page.route("**/api/series?*", lambda route: route.fulfill(status=503, json={"detail": "Thử lỗi kết nối"}))
+    page.locator("#refresh").click()
+    expect(page.locator("#station-notice")).to_contain_text("dữ liệu lần trước")
+    expect(stats).to_contain_text("102,7")
+    page.unroute("**/api/series?*")
+    with page.expect_response("**/api/series?*"):
+        page.locator("#refresh").click()
+    expect(page.locator("#refresh")).to_be_enabled()
+    expect(page.locator("#station-notice")).to_be_hidden()
+    expect(button).to_have_attribute("aria-expanded", "true")
+    # A cumulative counter cannot be totalled as hourly rainfall.
+    counter = rows.filter(has_text="Bộ đếm mưa").locator(".chart-button")
+    counter.click()
+    expect(page.locator("#chart-metric")).to_contain_text("Bộ đếm mưa")
+    expect(stats).not_to_contain_text("Tổng lượng mưa")
+    expect(button).to_have_attribute("aria-expanded", "false")
+    counter.click()
+    expect(page.locator("#station-panel")).to_be_hidden()
+    page.locator("#filter-station").fill("")
+
+
+def check_kttv_chart(page, row, shots):
+    # Two stations share this display name. Only one has a threshold, a zero
+    # reading and an explicit missing value ten seconds later.
+    button = row.locator(".chart-button")
+    expect(row.locator(".station-metric")).to_contain_text("01")
+    button.click()
+    expect(page.locator("#station-title")).to_have_text("TTV kiểm thử")
+    expect(page.locator("#series-body tr")).to_have_count(3)
+    stats = page.locator("#series-stats")
+    expect(stats.locator("dd")).to_have_count(4)
+    expect(stats).to_contain_text("08:15:10")
+    expect(stats).to_contain_text("0,75")
+    threshold = page.locator("#chart-threshold")
+    expect(threshold).to_contain_text("1,25")
+    expect(page.locator("#series-chart .threshold")).to_have_count(1)
+    threshold.click()
+    expect(threshold).to_have_attribute("aria-pressed", "false")
+    expect(page.locator("#series-chart .threshold")).to_have_count(0)
+    threshold.click()
+    page.set_viewport_size({"width": 1440, "height": 1000})
+    expect(row.locator(".sticky-metric")).to_be_visible()
+    assert row.locator(".sticky-metric").evaluate("el => getComputedStyle(el).position") == "sticky"
+    page.screenshot(path=str(shots / "kttv-1440.png"), full_page=True)
+    plot = page.locator("#series-chart")
+    tip = page.locator("#chart-tooltip")
+    plot.hover()
+    expect(tip).to_be_visible()
+    plot.press("End")
+    expect(tip).to_contain_text("08:15:20")
+    expect(tip).to_contain_text(re.compile("Thiếu|Chưa có|Không có", re.IGNORECASE))
+    plot.press("ArrowLeft")
+    expect(tip).to_contain_text("08:15:10")
+    expect(tip).to_contain_text(re.compile(r"\b0(?:[,.]0+)?\s*m\b"))
+    plot.press("Home")
+    expect(tip).to_contain_text("07:45")
+    page.locator("#station-expand").click()
+    expect(page.locator("#station-dialog #series-chart svg")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.locator("#station-dock #series-chart svg")).to_be_visible()
+    expect(plot).to_be_in_viewport(ratio=.9)
+    page.locator("#station-close").click()
+    expect(button).to_be_focused()
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.locator("#matrix-body tr").filter(has_text="08:20").locator(".chart-button").click()
+    expect(page.locator("#series-body tr")).to_have_count(1)
+    expect(threshold).to_be_hidden()
+    empty = page.locator("#matrix-body tr").filter(has_text="Nông Sơn").locator(".chart-button")
+    empty.click()
+    expect(page.locator("#chart-no-values")).to_be_visible()
+    expect(page.locator("#series-chart")).to_be_hidden()
+    page.keyboard.press("Escape")
+    expect(empty).to_be_focused()
+
+
+def check_chart_gaps(page):
+    for field in ("from", "to"):
+        page.locator("#filter-" + field).fill("2026-12-05")
+    page.locator("#apply").click()
+    page.locator("#matrix-body tr").filter(has_text="10:00").locator(".chart-button").click()
+    expect(page.locator("#series-body tr")).to_have_count(7)
+    line = page.locator("#series-chart .series-line")
+    # Both the null at 02:00 and the absent hours between 04:00 and 09:00 split the path.
+    path = line.get_attribute("d")
+    assert path.count("M") == 3 and path.count("L") == 3
+    expect(page.locator("#series-stats")).to_contain_text("-0,2")
+    page.locator('#chart-periods [data-hours="6"]').click()
+    # Only two measurements fall inside six hours. Their difference is floating-point noise.
+    expect(page.locator("#series-body tr")).to_have_count(2)
+    path = line.get_attribute("d")
+    assert path.count("M") == path.count("L") == 1 and "NaN" not in path and "Infinity" not in path
+    page.locator("#station-expand").click()
+    page.locator("#station-dialog #station-expand").click()
+    expect(page.locator("#station-dock #series-chart")).to_be_in_viewport(ratio=.9)
+    page.locator("#apply").click()
+    expect(page.locator("#station-panel")).to_be_hidden()
+
+
+def check_monitoring(page, shots):
+    check_rain_chart(page, shots)
     page.get_by_text("Hồ thủy lợi", exact=True).first.click()
     page.locator("#filter-from").fill("2026-12-07")
     page.locator("#filter-to").fill("2026-12-07")
     page.locator("#apply").click()
-    page.locator("#matrix-body").get_by_text("Dung tích hồ").wait_for()
+    expect(page.locator("#matrix-body tr")).to_have_count(1)
+    expect(page.locator("#matrix-body .station-metric")).to_contain_text("Dung tích hồ")
     page.get_by_role("button", name="Mới nhất trong kỳ").click()
     assert page.locator("#matrix-body .latest-value").first.inner_text() == "0"
     assert "08:15" in page.locator("#matrix-body").inner_text()
     assert not page.locator("#time-navigation").is_visible()
-    page.locator("#matrix-body button").click()
+    page.locator("#matrix-body .station-button").click()
+    expect(page.locator("#station-dialog")).to_be_visible()
     page.locator("#station-detail").wait_for()
     assert "triệu m³" in page.locator("#chart-metric").inner_text()
     page.keyboard.press("Escape")
@@ -41,12 +202,14 @@ def check_monitoring(page):
     row = page.locator("#matrix-body tr").filter(has_text="08:15:20")
     assert row.locator(".latest-value").first.inner_text() == "—"
     assert "08:15:10" in row.inner_text()
+    check_kttv_chart(page, row, shots)
     assert not page.locator("#site-catalog").evaluate("panel => panel.open")
     page.locator("#site-catalog summary").click()
     expect(page.locator("#catalog-body tr")).to_have_count(4)
     assert "2 có số liệu" in page.locator("#catalog-count").inner_text()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     check_kttv_catalog(page)
+    check_chart_gaps(page)
     check_source_alerts(page)
 
 

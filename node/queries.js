@@ -182,7 +182,16 @@ function readingPage(conn, filters, limit, offset) {
 }
 
 function series(conn, stationId, metric, start, end) {
-  const station = conn.get("SELECT id,station,source,city,category,uuid FROM monitoring_stations WHERE id=?", stationId);
+  // Filter inside the join too so SQLite need not materialize the whole catalog.
+  const station = conn.get(
+    `SELECT s.id,s.station,s.source,s.city,s.category,s.uuid,v.river,
+            CASE WHEN s.category='kttv' AND ?='water_level_m'
+                      AND typeof(v.bd1) IN ('integer','real') THEN v.bd1 END AS bd1
+     FROM monitoring_stations s
+     LEFT JOIN (SELECT id,river,bd1 FROM vgtb_catalog WHERE id=?) v ON v.id=s.id
+     WHERE s.id=?`,
+    metric, stationId, stationId
+  );
   if (!station) return null;
 
   const [lo, hi] = dayBounds(start, end);

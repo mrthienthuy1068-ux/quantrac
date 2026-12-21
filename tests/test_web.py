@@ -182,6 +182,32 @@ def test_series_represents_gap_as_null(client, db_conn):
     assert points['2026-12-07 10:00'] == 5
 
 
+def test_series_uses_only_the_matching_gauge_water_level_threshold(client, db_conn):
+    sites = [
+        ('kttv/A', 'Thu Bồn', 1.75), ('kttv/B', 'Cẩm Lệ', 0),
+        ('kttv/C', 'Thu Bồn', None), ('reservoir/A', 'Thu Bồn', 20),
+    ]
+    db_conn.executemany(
+        "INSERT INTO stations(source,station,extra) VALUES ('vgtb',?,json_object('river',?,'bd1',?))", sites,
+    )
+    set_station_profiles(db_conn, [
+        (key.split('/')[0], 'Trùng tên', 'vgtb', key) for key, _, _ in sites
+    ])
+    db_conn.commit()
+
+    def station(key, metric='water_level_m'):
+        sid = db_conn.execute('SELECT id FROM stations WHERE station=?', (key,)).fetchone()[0]
+        return client.get('/api/series', params={'station_id': sid, 'metric': metric}).json()['station']
+
+    gauge = station('kttv/A')
+    assert (gauge['river'], gauge['bd1']) == ('Thu Bồn', 1.75)
+    assert station('kttv/B')['bd1'] == 0
+    assert station('kttv/C')['bd1'] is None
+    assert station('kttv/A', 'discharge_m3s')['bd1'] is None
+    assert station('reservoir/A')['bd1'] is None
+    assert station('TTV River')['bd1'] is None
+
+
 def test_station_and_filter_options_follow_city_and_source(client):
     rows = client.get('/api/stations?source=vrain&city=Dak+Lak').json()
     assert [r['station'] for r in rows] == ['Alpha']

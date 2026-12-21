@@ -215,11 +215,18 @@ The dashboard uses Vietnamese labels. The labels below match the controls on scr
 - **Mới nhất trong kỳ** (latest in range) shows the latest time and value for each station and metric, plus the change from the preceding reading in the selected period. A dash indicates that one or both values are missing. **Theo thời gian** (time series) shows measurements by timestamp.
 - Click **Áp dụng** (apply) after changing filters. The table, charts and **Tải Excel** (download Excel) use the same applied filters. **Trạm / hồ** (station or reservoir) matches parts of names and treats `%` and `_` as literal characters. For VGTB hydrological stations you can also enter an unaccented name, station code or province.
 - Each page lists 25 station and metric pairs. The time series table shows 24 timestamps at a time. Use **Khoảng trước** (previous) and **Khoảng tiếp** (next) to move through them. The API limits each web query or download to 31 days.
-- Click a station name to open the chart and detailed readings for that metric. Missing values appear as gaps in line charts and remain empty in the data.
+- In **Bảng số liệu** (data table), click a row's **Biểu đồ** (chart) icon to display its metric below the table. Choose another row's icon to switch charts. Click the same icon or **×** to close. Clicking the station name still opens the detail dialog.
 - In **Nhật ký thu thập** (collection log), filter by source and result to see start and end times, changed row counts and messages. **Làm mới** (refresh) reloads saved data only.
 - **Tự cập nhật** (auto-refresh) updates the current view and source status every 60 seconds. You can turn it off. Automatic requests pause while the tab is hidden.
 
 The dashboard shows a status for each source. VGTB displays **Chưa cấu hình** (unconfigured) when `VGTB_CONFIG` is empty and there are no stored readings or previous runs. A source is marked stale if its latest reading is over 120 minutes old or a run has been in progress for at least 15 minutes. Row and station counts cover the entire database. The same summary is available at `/api/summary`.
+
+### Reading a chart
+
+- **Cả kỳ** (full range) shows the entire applied date range, even in **Mới nhất trong kỳ** mode. The **6 giờ**, **12 giờ** and **24 giờ** buttons show the last 6, 12 or 24 hours ending at the latest numeric reading in that range. They update only the chart, its statistics and its detail table. The Excel date range stays the same.
+- Hover, tap or use the arrow keys on the chart to inspect a timestamp and value. Click **Phóng to biểu đồ** to enlarge the chart. Press `Esc` to shrink it, then again to close it. Open **Xem số liệu dạng bảng** for individual readings and notes.
+- Rainfall appears as bars. **Tổng lượng mưa** (total rainfall) sums the available hourly rainfall measurements. Missing hours can make the total lower than actual rainfall. The cumulative rain counter appears separately.
+- Other metrics use line charts with gaps at missing values. Statistics include zero readings. For VGTB hydrological gauges, click **Báo động 1** (alert level 1) to toggle the reference line when the station publishes that threshold.
 
 ## Data and Excel exports
 
@@ -247,7 +254,7 @@ TMPDIR=/tmp uv run --no-project --with-requirements requirements-dev.txt --with 
 
 ```bash
 npm test
-for f in index.js node/*.js node/collectors/*.js app/static/app.js tests/node/*.js; do node --check "$f" || exit 1; done
+for f in index.js node/*.js node/collectors/*.js app/static/*.js tests/node/*.js; do node --check "$f" || exit 1; done
 TMPDIR=/tmp uv run --no-project --with-requirements requirements-dev.txt --with playwright python -B tests/node/browser_smoke.py
 ```
 

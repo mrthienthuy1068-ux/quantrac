@@ -98,7 +98,7 @@ def main():
                 page.locator('#apply').click()
                 page.wait_for_function("document.querySelectorAll('#matrix-body tr').length === 1")
                 assert 'Trạm 01' in page.locator('#matrix-body').inner_text()
-                page.locator('#matrix-body button').first.click()
+                page.locator('#matrix-body .station-button').click()
                 page.locator('#station-detail').wait_for(state='visible')
                 assert page.locator('#series-chart svg').count() == 1
                 page.locator('#series-details summary').click()
@@ -152,8 +152,8 @@ def main():
                     page.set_viewport_size({'width': width, 'height': height})
                     page.screenshot(path=str(shots / f'{width}.png'), full_page=True)
                     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'Page overflow at {width}px'
-                    assert page.locator('#matrix-body .sticky-metric').first.evaluate("el => getComputedStyle(el).position") == 'sticky'
-                check_monitoring(page)
+                    assert page.locator('#matrix-body .sticky-chart').first.evaluate("el => getComputedStyle(el).position") == 'sticky'
+                check_monitoring(page, shots)
                 assert errors == [], errors
                 print(f'Browser checks passed: filters, pagination, charts, Excel, logs, errors, empty state, responsive 1440/1024/768/390. Screenshots: {shots}')
                 browser.close()

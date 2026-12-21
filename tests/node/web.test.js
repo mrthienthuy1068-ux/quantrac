@@ -275,6 +275,29 @@ test("series represents gap as null", async () => {
   }
 });
 
+test("series uses only the matching gauge water level threshold", async (t) => {
+  const { conn, get } = await kttvContext(t);
+  for (const [key, river, bd1] of [
+    ["kttv/A", "Thu Bồn", 1.75], ["kttv/B", "Cẩm Lệ", 0],
+    ["kttv/C", "Thu Bồn", null], ["reservoir/A", "Thu Bồn", 20],
+  ]) {
+    conn.run("INSERT INTO stations(source,station,extra) VALUES ('vgtb',?,json_object('river',?,'bd1',?))",
+      key, river, bd1);
+    db.setStationProfiles(conn, [[key.split("/")[0], "Trùng tên", "vgtb", key]]);
+  }
+  async function station(key, metric = "water_level_m") {
+    const { id } = conn.get("SELECT id FROM stations WHERE station=?", key);
+    return (await get("series?station_id=" + id + "&metric=" + metric)).station;
+  }
+  const gauge = await station("kttv/A");
+  assert.deepEqual([gauge.river, gauge.bd1], ["Thu Bồn", 1.75]);
+  assert.equal((await station("kttv/B")).bd1, 0);
+  assert.equal((await station("kttv/C")).bd1, null);
+  assert.equal((await station("kttv/A", "discharge_m3s")).bd1, null);
+  assert.equal((await station("reservoir/A")).bd1, null);
+  assert.equal((await station("TTV River")).bd1, null);
+});
+
 test("station and filter options follow city and source", async () => {
   const ctx = createTempContext();
   const srv = await startTestServer(ctx);

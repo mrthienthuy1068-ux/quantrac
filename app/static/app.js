@@ -50,6 +50,8 @@ const state = {
   lastRefresh: 0,
 };
 const dialog = get("station-dialog");
+const stationPanel = get("station-panel");
+const seriesChart = createSeriesChart({ get, element, svg, formatNumber, shortDay, formatObservationTime });
 const presets = document.querySelectorAll("[data-preset]");
 
 function element(tag, className, text) {
@@ -389,9 +391,14 @@ function setPageControls(kind, total, groupsOnPage) {
   get(kind + "-next").setAttribute("aria-disabled", String(table.loading || table.page >= pages));
 }
 
-function stationLocation(group) {
-  return [sources[group.source]?.name || group.source, group.source === "vgtb" && group.uuid,
-    categoryNames[group.category], group.city].filter(Boolean).join(" · ");
+function gaugeCode(group) {
+  return group.source === "vgtb" && group.category === "kttv" ? group.uuid : "";
+}
+
+function stationLocation(group, includeId = false) {
+  const id = includeId && group.source === "vgtb" ? group.uuid : gaugeCode(group);
+  return [sources[group.source]?.name || group.source, id,
+    categoryNames[group.category], group.river, group.city].filter(Boolean).join(" · ");
 }
 
 function siteArea(site) {
@@ -426,7 +433,9 @@ function renderCatalog() {
       button.type = "button";
       button.setAttribute("aria-label", "Xem mực nước trạm " + site.station + " · " + site.uuid);
       button.append(title, icon("chart"));
-      button.addEventListener("click", () => openStation({ ...site, station_id: site.id, metric: "water_level_m" }, button.id));
+      button.addEventListener("click", () => openStation({
+        ...site, station_id: site.id, metric: "water_level_m", metric_label: "Mực nước",
+      }, button));
       name.append(button);
     } else name.append(title);
     name.append(element("small", "", [site.uuid, site.city].filter(Boolean).join(" · ")));
@@ -500,6 +509,36 @@ function latestCells(row, values) {
     element("td", "latest-value", (change > 0 ? "+" : "") + formatNumber(change)));
 }
 
+function syncChartButtons() {
+  for (const button of get("matrix-body").querySelectorAll(".chart-button")) {
+    const active = state.detail?.triggerId === button.id;
+    button.setAttribute("aria-expanded", String(active));
+    button.closest("tr").classList.toggle("chart-active", active);
+    button.title = (active ? "Đóng" : "Xem") + " biểu đồ " + button.dataset.label;
+    button.setAttribute("aria-label", button.title);
+  }
+}
+
+function chartCell(group) {
+  const cell = element("td", "sticky-chart");
+  const button = element("button", "button button-icon chart-button");
+  button.id = "chart-" + group.station_id + "-" + group.metric;
+  button.type = "button";
+  button.dataset.label = [group.metric_label.toLocaleLowerCase("vi") + " tại " + group.station,
+    gaugeCode(group)].filter(Boolean).join(" · ");
+  button.setAttribute("aria-controls", "station-panel");
+  const hasValues = state.matrix.mode === "latest" ? Object.keys(group.values).length > 0
+    : Object.values(group.values).some((reading) => Number.isFinite(reading.value));
+  button.classList.toggle("empty", !hasValues);
+  button.append(icon(seriesChart.isRain(group.metric) ? "bar" : "chart"));
+  button.addEventListener("click", () => {
+    if (state.detail?.triggerId === button.id) closeStation();
+    else openStation(group, button, true);
+  });
+  cell.append(button);
+  return cell;
+}
+
 function renderMatrix() {
   const matrix = state.matrix;
   const data = matrix.data;
@@ -543,7 +582,8 @@ function renderMatrix() {
   const hours = element("tr");
   const stationHeading = element("th", "sticky-station", "Trạm / hồ");
   const metricHeading = element("th", "sticky-metric", "Chỉ tiêu");
-  for (const heading of [stationHeading, metricHeading]) {
+  const chartHeading = element("th", "sticky-chart", "Biểu đồ");
+  for (const heading of [stationHeading, metricHeading, chartHeading]) {
     heading.scope = "col";
     heading.rowSpan = latest || noTimes ? 1 : 2;
     days.append(heading);
@@ -574,28 +614,32 @@ function renderMatrix() {
   });
   get("matrix-head").replaceChildren(...(latest || noTimes ? [days] : [days, hours]));
 
-  const active = document.activeElement?.closest(".station-button")?.dataset;
+  const activeId = document.activeElement?.closest("#matrix-body button")?.id;
   const body = document.createDocumentFragment();
-  let restoreFocus;
+  let readingChars = 0;
   for (const group of data.groups) {
     const row = element("tr");
     const station = element("th", "sticky-station");
     station.scope = "row";
     const button = element("button", "station-button");
     button.type = "button";
+    button.id = "station-" + group.station_id + "-" + group.metric;
     button.dataset.stationId = group.station_id;
     button.dataset.metric = group.metric;
-    button.setAttribute("aria-label", "Chi tiết " + group.station + " · " + group.metric_label);
-    button.append(element("strong", "", group.station), icon("external"), element("small", "", stationLocation(group)));
-    button.addEventListener("click", () => openStation(group));
-    if (active?.stationId === button.dataset.stationId && active.metric === group.metric) restoreFocus = button;
+    button.title = stationLocation(group, true);
+    const label = group.metric_label + (group.unit ? " (" + group.unit + ")" : "");
+    const compactLabel = [label, gaugeCode(group)].filter(Boolean).join(" · ");
+    button.setAttribute("aria-label", "Chi tiết " + group.station + " · " + label + " · " + button.title);
+    button.append(element("strong", "", group.station), icon("external"),
+      element("small", "station-meta", stationLocation(group)), element("small", "station-metric", compactLabel));
+    button.addEventListener("click", () => openStation(group, button));
     station.append(button);
 
     const metric = element("td", "sticky-metric");
     metric.append(element("span", "metric-label", group.metric_label));
     if (group.unit) metric.append(element("small", "", group.unit));
     if (!latest && !noTimes && !Object.keys(group.values).length) metric.append(element("small", "", "Chưa có số liệu"));
-    row.append(station, metric);
+    row.append(station, metric, chartCell(group));
     if (latest) latestCells(row, group.values);
     else if (noTimes) row.append(element("td", "no-observations", "Chưa có số liệu"));
     else times.forEach((ts, index) => {
@@ -605,13 +649,16 @@ function renderMatrix() {
       if (missing) classes.push("reading-missing");
       if (index === 0 || ts.slice(0, 10) !== times[index - 1].slice(0, 10)) classes.push("day-start");
       const cell = element("td", classes.join(" "), formatNumber(reading?.value));
+      readingChars = Math.max(readingChars, cell.textContent.length);
       if (missing || reading?.text) cell.title = reading?.text || "Chưa có số liệu";
       row.append(cell);
     });
     body.append(row);
   }
+  get("matrix-table").style.setProperty("--reading-width", "calc(" + readingChars + "ch + 20px)");
   get("matrix-body").replaceChildren(body);
-  restoreFocus?.focus({ preventScroll: true });
+  syncChartButtons();
+  if (activeId) get(activeId)?.focus({ preventScroll: true });
 }
 
 function loadMatrix(page = state.matrix.page, reset = false) {
@@ -620,6 +667,7 @@ function loadMatrix(page = state.matrix.page, reset = false) {
   get("matrix-scroll").setAttribute("aria-busy", "true");
   notice("matrix-notice");
   if (reset) {
+    closeStation(false);
     matrix.data = null;
     matrix.page = 1;
     matrix.offset = 0;
@@ -642,6 +690,10 @@ function loadMatrix(page = state.matrix.page, reset = false) {
       const limit = Math.max(1, Math.ceil(result.total_groups / result.page_size));
       if (page > limit && !signal.aborted) result = await api("/api/matrix", { ...filters, page: limit }, signal);
       if (signal.aborted) return;
+      if (state.detail?.inline && (result.page !== matrix.page || !result.groups.some((group) =>
+        group.station_id === state.detail.query.station_id && group.metric === state.detail.query.metric))) {
+        closeStation(false);
+      }
       if (result.page !== matrix.page || reset) {
         matrix.offset = 0;
         resetScroll = true;
@@ -744,160 +796,94 @@ function loadLogs(page = state.logs.page, reset = false) {
   });
 }
 
-function chartDomain(values, rain) {
-  let lower = Infinity;
-  let upper = -Infinity;
-  for (const value of values) {
-    lower = Math.min(lower, value);
-    upper = Math.max(upper, value);
-  }
-  if (rain) lower = Math.min(0, lower);
-  if (lower === upper) {
-    const padding = Math.max(Math.abs(lower) * 0.01, 1);
-    upper += padding;
-    if (!rain) lower -= padding;
-  }
-  return { lower, upper };
-}
-
-function renderChart(series, values) {
-  const chart = get("series-chart");
-  chart.replaceChildren();
-  if (!values.length) return;
-
-  const rain = series.metric === "rain_mm" || series.metric === "rain_counter_mm";
-  const { lower, upper } = chartDomain(values, rain);
-  const { points } = series;
-  const left = 67;
-  const right = 644;
-  const top = 24;
-  const bottom = 196;
-  const step = (right - left) / Math.max(points.length, 1);
-  const stamps = points.map((point) => Date.parse(point.ts.replace(" ", "T") + "+07:00"));
-  const duration = stamps.at(-1) - stamps[0];
-  const x = (index) => duration
-    ? left + step / 2 + (right - left - step) * (stamps[index] - stamps[0]) / duration : (left + right) / 2;
-  const y = (value) => bottom - (bottom - top) * (value - lower) / (upper - lower);
-  const plot = svg("svg", { viewBox: "0 0 676 234", role: "img", "aria-labelledby": "series-graph-title", "aria-describedby": "series-graph-description" });
-  plot.append(
-    svg("title", { id: "series-graph-title" }, series.metric_label + " · " + series.station.station),
-    svg("desc", { id: "series-graph-description" },
-      (rain ? "Biểu đồ cột. Vạch ngang tại đường gốc biểu thị giá trị 0." : "Biểu đồ đường. Đường ngắt tại thời điểm thiếu giá trị.")
-      + " Có " + formatNumber(values.length) + " giá trị số trên " + formatNumber(points.length) + " thời điểm. Đơn vị " + (series.unit || MISSING) + ". Số liệu chi tiết có trong bảng bên dưới."),
-    svg("text", { x: left, y: 17 }, series.unit || ""),
-  );
-
-  for (let tick = 0; tick <= 4; tick++) {
-    const value = lower + (upper - lower) * tick / 4;
-    const pos = y(value);
-    plot.append(
-      svg("line", { x1: left, x2: right, y1: pos, y2: pos, class: "gridline" }),
-      svg("text", { x: left - 9, y: pos + 4, "text-anchor": "end" }, formatNumber(value)),
-    );
-  }
-  plot.append(
-    svg("line", { x1: left, x2: right, y1: bottom, y2: bottom, class: "axis" }),
-    svg("line", { x1: left, x2: left, y1: top, y2: bottom, class: "axis" }),
-  );
-
-  const lastIndex = points.length - 1;
-  const ticks = [...new Set([0, Math.round(lastIndex / 3), Math.round(lastIndex * 2 / 3), lastIndex])];
-  for (const [count, index] of ticks.entries()) {
-    const ts = points[index].ts;
-    const edge = count === 0 ? "start" : count === ticks.length - 1 ? "end" : "middle";
-    const labelX = edge === "start" ? left : edge === "end" ? right : x(index);
-    plot.append(svg("text", { x: labelX, y: bottom + 23, "text-anchor": edge }, ts.slice(11) + " " + shortDay(ts)));
-  }
-
-  if (rain) {
-    const baseline = y(0);
-    const width = Math.min(step * 0.72, 22);
-    points.forEach((point, index) => {
-      if (!Number.isFinite(point.value)) return;
-      const position = y(point.value);
-      if (point.value === 0) {
-        plot.append(svg("line", { x1: x(index) - width / 2, x2: x(index) + width / 2, y1: baseline, y2: baseline, class: "zero" }));
-      } else {
-        plot.append(svg("rect", { x: x(index) - width / 2, y: Math.min(position, baseline), width, height: Math.abs(baseline - position), class: "bar" }));
-      }
-    });
-  } else {
-    const parts = [];
-    let previous = false;
-    points.forEach((point, index) => {
-      if (!Number.isFinite(point.value)) {
-        previous = false;
-        return;
-      }
-      parts.push((previous ? "L" : "M") + x(index) + " " + y(point.value));
-      const isolated = !previous && !Number.isFinite(points[index + 1]?.value);
-      if (values.length <= 80 || isolated) plot.append(svg("circle", { cx: x(index), cy: y(point.value), r: 2.7, class: "series-point" }));
-      previous = true;
-    });
-    plot.append(svg("path", { d: parts.join(" "), class: "series-line" }));
-  }
-  chart.append(plot);
-}
-
-function renderSeries(series) {
-  const values = series.points.map((point) => point.value).filter(Number.isFinite);
-  const unitLabel = series.unit ? " (" + series.unit + ")" : "";
-  get("chart-metric").textContent = series.metric_label + unitLabel;
-  get("chart-dates").textContent = shortDay(series.from, true) + (series.from === series.to ? "" : " – " + shortDay(series.to, true));
-  get("chart-no-values").hidden = values.length > 0;
-  const stats = get("series-stats");
-  stats.replaceChildren();
-  if (values.length) {
-    const min = values.reduce((a, b) => Math.min(a, b));
-    const max = values.reduce((a, b) => Math.max(a, b));
-    const mean = values.reduce((a, b) => a + b, 0) / values.length;
-    for (const [label, value] of [["Thấp nhất", min], ["Cao nhất", max], ["Trung bình mẫu", mean]]) {
-      const entry = element("div");
-      entry.append(element("dt", "", label), element("dd", "", formatNumber(value) + " " + series.unit));
-      stats.append(entry);
-    }
-  }
-  get("series-value-heading").textContent = "Giá trị" + unitLabel;
-  renderChart(series, values);
-  const rows = document.createDocumentFragment();
-  for (const point of series.points) {
-    const row = element("tr");
-    row.append(element("td", "", formatObservationTime(point.ts)), element("td", "", formatNumber(point.value)), element("td", "", point.text || MISSING));
-    rows.append(row);
-  }
-  get("series-body").replaceChildren(rows);
-  get("station-state").hidden = true;
-  get("station-detail").hidden = false;
+function describeStation(station) {
+  get("station-title").textContent = station.station;
+  const description = get("station-description");
+  description.textContent = stationLocation(station);
+  description.title = stationLocation(station, true);
 }
 
 function loadSeries(detail) {
   return request("series", async (signal) => {
     notice("station-notice");
+    stationPanel.setAttribute("aria-busy", "true");
     try {
       const result = await api("/api/series", detail.query, signal);
-      if (!signal.aborted && dialog.open) renderSeries(result);
+      if (signal.aborted || state.detail !== detail) return;
+      describeStation(result.station);
+      get("station-state").hidden = true;
+      get("station-detail").hidden = false;
+      seriesChart.update(result);
+      get("station-expand").hidden = !detail.inline || (!dialog.open && get("chart-display").hidden);
     } catch (error) {
-      if (signal.aborted || !dialog.open) return;
-      notice("station-notice", errorText("Không tải được biểu đồ.", error));
-      if (get("station-detail").hidden) get("station-state").hidden = true;
+      if (signal.aborted || state.detail !== detail) return;
+      const prefix = get("station-detail").hidden ? "Không tải được biểu đồ." : "Chưa cập nhật được biểu đồ. Đang hiển thị dữ liệu lần trước.";
+      notice("station-notice", errorText(prefix, error));
+      get("station-state").hidden = true;
+    } finally {
+      if (!signal.aborted && state.detail === detail) stationPanel.setAttribute("aria-busy", "false");
     }
   });
 }
 
-function openStation(group, catalogButtonId = null) {
-  state.detail = {
-    catalogButtonId,
-    stationId: String(group.station_id),
-    metric: group.metric,
-    query: { station_id: group.station_id, metric: group.metric, from: state.applied.from, to: state.applied.to },
+function expandStation(expand) {
+  const button = get("station-expand");
+  button.title = expand ? "Thu nhỏ biểu đồ" : "Phóng to biểu đồ";
+  button.setAttribute("aria-label", button.title);
+  button.replaceChildren(icon(expand ? "reduce" : "expand"));
+  if (expand) {
+    dialog.append(stationPanel);
+    dialog.showModal();
+    dialog.scrollTop = 0;
+  } else {
+    dialog.close();
+    get("station-dock").append(stationPanel);
+    if (state.detail) stationPanel.scrollIntoView({ block: "nearest" });
+  }
+  if (state.detail?.inline) button.focus({ preventScroll: true });
+}
+
+function closeStation(restoreFocus = true) {
+  const detail = state.detail;
+  if (!detail) return;
+  state.detail = null;
+  cancel("series");
+  if (dialog.open) expandStation(false);
+  stationPanel.hidden = true;
+  stationPanel.setAttribute("aria-busy", "false");
+  seriesChart.clear();
+  syncChartButtons();
+  if (restoreFocus) (get(detail.triggerId) || get("matrix-scroll")).focus();
+}
+
+async function openStation(group, trigger, inline = false) {
+  closeStation(false);
+  const { from, to } = state.applied;
+  const detail = {
+    inline, triggerId: trigger.id,
+    query: { station_id: group.station_id, metric: group.metric, from, to },
   };
-  get("station-title").textContent = group.station;
-  get("station-description").textContent = stationLocation(group);
+  state.detail = detail;
+  get("station-prefix").textContent = group.metric_label + " tại ";
+  describeStation(group);
+  get("chart-dates").textContent = shortDay(from, true) + (from === to ? "" : " – " + shortDay(to, true));
   get("series-details").open = false;
+  get("series-details").querySelector(".table-scroll").scrollTop = 0;
   get("station-detail").hidden = true;
+  get("station-expand").hidden = true;
   showEmpty("station-state", "Đang tải biểu đồ");
-  dialog.showModal();
-  void loadSeries(state.detail);
+  stationPanel.hidden = false;
+  if (inline) {
+    syncChartButtons();
+    get("station-heading").focus({ preventScroll: true });
+    stationPanel.scrollIntoView({ block: "nearest" });
+  } else {
+    expandStation(true);
+  }
+  await loadSeries(detail);
+  if (inline && state.detail === detail && document.activeElement === get("station-heading")) {
+    stationPanel.scrollIntoView({ block: "nearest" });
+  }
 }
 
 async function downloadExcel() {
@@ -935,7 +921,7 @@ async function refresh() {
     const work = [loadSummary()];
     if (state.view === "data" && get("site-catalog").open) work.push(loadCatalog());
     if (!visible.loading) work.push(state.view === "data" ? loadMatrix() : loadLogs());
-    if (dialog.open && state.detail) work.push(loadSeries(state.detail));
+    if (state.detail) work.push(loadSeries(state.detail));
     await Promise.all(work);
   } finally {
     state.refreshing = false;
@@ -959,7 +945,7 @@ function setView() {
     cancel(previousTable);
     state[previousTable].loading = false;
   }
-  if (dialog.open) dialog.close();
+  closeStation(false);
   state.view = view;
   const data = view === "data";
   get("data-view").hidden = !data;
@@ -1097,15 +1083,33 @@ for (const [direction, delta] of [["prev", -1], ["next", 1]]) {
   });
 }
 
-dialog.addEventListener("close", () => {
-  if (dialog.open) return;
-  cancel("series");
-  const detail = state.detail;
-  state.detail = null;
-  const trigger = get(detail?.catalogButtonId) || [...get("matrix-body").querySelectorAll(".station-button")].find(
-    (button) => button.dataset.stationId === detail?.stationId && button.dataset.metric === detail.metric,
-  );
-  if (state.view === "data") (trigger || get("matrix-scroll")).focus({ preventScroll: true });
+get("station-close").addEventListener("click", () => closeStation());
+get("station-expand").addEventListener("click", () => expandStation(!dialog.open));
+// The navigation moves above the data at this breakpoint, shifting the chart down the page.
+window.matchMedia("(max-width: 735px)").addEventListener("change", () => {
+  if (state.detail?.inline && !dialog.open && stationPanel.contains(document.activeElement)) {
+    stationPanel.scrollIntoView({ block: "nearest" });
+  }
+});
+
+function dismissDialog() {
+  if (!state.detail?.inline) return closeStation();
+  expandStation(false);
+}
+
+dialog.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  dismissDialog();
+});
+dialog.addEventListener("click", (event) => {
+  if (event.target === dialog) dismissDialog();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !dialog.open && state.detail?.inline
+      && !event.target.matches("input, select, textarea")) {
+    event.preventDefault();
+    closeStation();
+  }
 });
 window.addEventListener("hashchange", setView);
 document.addEventListener("visibilitychange", () => {

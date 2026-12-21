@@ -135,7 +135,15 @@ def reading_page(conn, filters, limit, offset):
 
 
 def series(conn, station_id, metric, start, end):
-    station = conn.execute('SELECT id,station,source,city,category,uuid FROM monitoring_stations WHERE id=?', (station_id,)).fetchone()
+    # Filter inside the join too so SQLite need not materialize the whole catalog.
+    station = conn.execute(
+        """SELECT s.id,s.station,s.source,s.city,s.category,s.uuid,v.river,
+                  CASE WHEN s.category='kttv' AND ?='water_level_m'
+                            AND typeof(v.bd1) IN ('integer','real') THEN v.bd1 END AS bd1
+           FROM monitoring_stations s
+           LEFT JOIN (SELECT id,river,bd1 FROM vgtb_catalog WHERE id=?) v ON v.id=s.id
+           WHERE s.id=?""", (metric, station_id, station_id),
+    ).fetchone()
     if station is None:
         return None
     lo, hi = day_bounds(start, end)

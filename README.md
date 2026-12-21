@@ -213,11 +213,18 @@ Ví dụ sau minh họa cách ánh xạ **một tệp xuất của người vậ
 - **Mới nhất trong kỳ** hiển thị thời điểm, giá trị và chênh lệch giữa hai mẫu liền nhau của từng trạm và chỉ tiêu trong khoảng đã chọn. **Theo thời gian** hiển thị bảng diễn biến. Ô chênh lệch để trống bằng dấu gạch khi thiếu một trong hai giá trị.
 - Bấm **Áp dụng** sau khi đổi bộ lọc. Bảng, biểu đồ và **Tải Excel** dùng chung bộ lọc đã áp dụng. Ô **Trạm / hồ** tìm theo một phần tên. Với trạm KTTV của VGTB, ô này còn hỗ trợ tên không dấu, mã trạm và tỉnh/thành. Ký tự `%` và `_` được hiểu đúng là ký tự trong tên.
 - Mỗi trang chứa 25 nhóm trạm/chỉ tiêu. Bảng **Theo thời gian** hiển thị 24 mốc mỗi lượt. Dùng **Khoảng trước** và **Khoảng tiếp** để xem các mốc còn lại. API giới hạn mỗi lần xem hoặc xuất qua web ở 31 ngày.
-- Bấm tên trạm trong bảng để mở biểu đồ của chỉ tiêu tương ứng và bảng số liệu chi tiết. Giá trị thiếu được giữ trống, không chuyển thành số 0 và không nối đường biểu đồ qua khoảng thiếu.
+- Trong **Bảng số liệu**, bấm biểu tượng ở cột **Biểu đồ** để xem diễn biến của chỉ tiêu ngay dưới bảng. Bấm biểu tượng ở dòng khác để đổi biểu đồ. Bấm lại biểu tượng hoặc nút **×** để đóng. Bấm tên trạm vẫn mở cửa sổ chi tiết.
 - Trong **Nhật ký thu thập**, lọc theo nguồn và kết quả để xem thời điểm bắt đầu, kết thúc, số dòng thay đổi và thông báo. Nút **Làm mới** chỉ tải lại dữ liệu đã lưu.
 - **Tự cập nhật** làm mới dữ liệu đang xem và trạng thái mỗi 60 giây. Bạn có thể tắt tính năng này. Tab bị ẩn sẽ ngừng gửi yêu cầu tự động.
 
 Trang hiển thị trạng thái riêng cho từng nguồn. VGTB hiển thị **Chưa cấu hình** khi đặt `VGTB_CONFIG` thành chuỗi rỗng và chưa có dữ liệu hay lịch sử thu thập. Nguồn được đánh dấu trễ khi số đo gần nhất đã quá 120 phút hoặc lượt thu thập đã chạy từ 15 phút trở lên. Tổng dòng và tổng trạm là thống kê toàn bộ dữ liệu lưu trữ. Xem trạng thái nguồn tại `/api/summary`.
+
+### Xem biểu đồ
+
+- **Cả kỳ** hiển thị toàn bộ khoảng ngày đã áp dụng, kể cả khi bảng đang ở chế độ **Mới nhất trong kỳ**. Các nút **6 giờ**, **12 giờ** và **24 giờ** tính lùi từ số đo cuối cùng có giá trị trong kỳ. Chúng chỉ thay đổi biểu đồ, thống kê và bảng chi tiết bên dưới. Khoảng ngày xuất Excel giữ nguyên.
+- Rê chuột, chạm hoặc dùng phím mũi tên trên biểu đồ để xem giờ đo và giá trị. Bấm **Phóng to biểu đồ** để xem rộng hơn. Nhấn `Esc` để thu nhỏ, nhấn lần nữa để đóng. Mở **Xem số liệu dạng bảng** để đọc ghi chú của từng mẫu.
+- Lượng mưa hiển thị bằng cột. **Tổng lượng mưa** chỉ cộng các số đo mưa trong giờ có giá trị. Nếu thiếu giờ đo, tổng này có thể thấp hơn lượng mưa thực tế. Bộ đếm mưa cộng dồn được hiển thị riêng.
+- Các chỉ tiêu khác dùng biểu đồ đường. Đường ngắt tại mẫu thiếu. Số 0 vẫn được tính vào thống kê. Với mực nước KTTV của VGTB, bấm **Báo động 1** để ẩn hoặc hiện đường ngưỡng khi trạm có công bố giá trị này.
 
 ## Dữ liệu và Excel
 
@@ -245,7 +252,7 @@ TMPDIR=/tmp uv run --no-project --with-requirements requirements-dev.txt --with 
 
 ```bash
 npm test
-for f in index.js node/*.js node/collectors/*.js app/static/app.js tests/node/*.js; do node --check "$f" || exit 1; done
+for f in index.js node/*.js node/collectors/*.js app/static/*.js tests/node/*.js; do node --check "$f" || exit 1; done
 TMPDIR=/tmp uv run --no-project --with-requirements requirements-dev.txt --with playwright python -B tests/node/browser_smoke.py
 ```
 
