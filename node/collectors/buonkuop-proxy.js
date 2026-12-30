@@ -160,52 +160,7 @@ function parseProxyListText(text) {
       return [];
     }
     if (!Array.isArray(parsed)) return [];
-    const candidates = [];
-    for (const item of parsed) {
-      if (!item || typeof item !== "object") continue;
-      if (item.is_working === false) continue;
-      const host = String(item.ip_address ?? item.ip ?? item.host ?? "").trim();
-      const port = Number(item.port);
-      if (!host || !Number.isInteger(port) || port < 1 || port > 65535) continue;
-
-      const rawProtos = Array.isArray(item.protocols)
-        ? item.protocols
-        : item.protocol
-          ? [item.protocol]
-          : ["HTTP"];
-      const protos = rawProtos.map((p) => String(p || "").trim().toUpperCase()).filter(Boolean);
-      const isVn = String(item.country_code || "").trim().toUpperCase() === "VN";
-      const uptime = Number.isFinite(Number(item.uptime)) ? Number(item.uptime) : 0;
-      const latency = Number.isFinite(Number(item.latency)) ? Number(item.latency) : Number.POSITIVE_INFINITY;
-
-      for (const proto of protos) {
-        const rawUrl = proxyUrlForProto(host, port, proto);
-        if (!rawUrl) continue;
-        const url = normalizeProxyUrl(rawUrl);
-        if (!url) continue;
-        candidates.push({
-          url,
-          tier: protocolTier(isVn, proto),
-          uptime,
-          latency,
-        });
-      }
-    }
-
-    candidates.sort((a, b) => {
-      if (a.tier !== b.tier) return a.tier - b.tier;
-      if (a.uptime !== b.uptime) return b.uptime - a.uptime;
-      return a.latency - b.latency;
-    });
-
-    const seen = new Set();
-    const out = [];
-    for (const c of candidates) {
-      if (seen.has(c.url)) continue;
-      seen.add(c.url);
-      out.push(c.url);
-    }
-    return out;
+    return rankProxyEntries(parsed);
   }
 
   const seen = new Set();
@@ -235,12 +190,24 @@ function loadProxyPool({ proxies, proxyFile } = {}) {
     explicitProxies.push(url);
   }
 
-  const filePath = proxyFile !== undefined ? proxyFile : config.BUONKUOP_PROXY_FILE;
-  let fileProxies = [];
-  if (filePath && fs.existsSync(filePath)) {
+  const rawFiles = proxyFile !== undefined ? proxyFile : config.BUONKUOP_PROXY_FILE;
+  const fileList = Array.isArray(rawFiles)
+    ? rawFiles.map((f) => String(f || "").trim()).filter(Boolean)
+    : String(rawFiles || "")
+        .split(/[,\n]+/)
+        .map((f) => f.trim())
+        .filter(Boolean);
+  const fileSeen = new Set();
+  const fileProxies = [];
+  for (const filePath of fileList) {
+    if (!fs.existsSync(filePath)) continue;
     try {
       const content = fs.readFileSync(filePath, "utf8");
-      fileProxies = parseProxyListText(content);
+      for (const url of parseProxyListText(content)) {
+        if (fileSeen.has(url)) continue;
+        fileSeen.add(url);
+        fileProxies.push(url);
+      }
     } catch (err) {
       console.warn(`[buonkuop] Không đọc được danh sách proxy ${filePath}: ${formatFetchError(err)}`);
     }
@@ -319,11 +286,16 @@ function rankProxyEntries(entries) {
         ? [item.protocol]
         : ["HTTP"];
     const protos = rawProtos.map((p) => String(p || "").trim().toUpperCase()).filter(Boolean);
-    const country = String(item.country_code ?? item.country ?? "VN").trim().toUpperCase();
-    const isVn = country === "VN";
+    if (item.ssl === true && protos.includes("HTTP") && !protos.includes("HTTPS")) {
+      protos.push("HTTPS");
+    }
+    const country = String(item.country_code ?? item.ip_data?.countryCode ?? item.country ?? "VN")
+      .trim()
+      .toUpperCase();
+    const isVn = country === "VN" || country === "VIETNAM";
     const uptimeVal = item.uptime ?? item.upTime;
     const uptime = Number.isFinite(Number(uptimeVal)) ? Number(uptimeVal) : 0;
-    const latencyVal = item.latency ?? item.timeout;
+    const latencyVal = item.latency ?? item.timeout ?? item.average_timeout;
     const latency = Number.isFinite(Number(latencyVal)) ? Number(latencyVal) : Number.POSITIVE_INFINITY;
 
     for (const proto of protos) {

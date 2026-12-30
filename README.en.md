@@ -95,7 +95,7 @@ The app listens on `0.0.0.0` by default. It checks the port variables from left 
 | `QUANTRAC_PASS` | *unset* | HTTP Basic password |
 | `BUONKUOP_URL` | `https://buonkuop.vn:2016/pclb/quantrac.aspx` | Buôn Kuốp source URL |
 | `BUONKUOP_PROXY` | *unset* | One or more preferred proxies for Buôn Kuốp (comma- or newline-separated; supports `http://`, `https://`, `socks5://`, `socks5h://`, `socks4://`, `socks4a://`) |
-| `BUONKUOP_PROXY_FILE` | `app/buonkuop-proxies.json` | Fallback proxy list file (JSON or plain text). Set to `off`, `none`, `false`, `0`, or an empty string to disable |
+| `BUONKUOP_PROXY_FILE` | `app/buonkuop-proxies-backup.json,app/buonkuop-proxies.json` | One or more fallback proxy list files (JSON or plain text, comma- or newline-separated). Set to `off`, `none`, `false`, `0`, or an empty string to disable |
 | `BUONKUOP_PROXY_AUTO_REFRESH` | `true` | Automatically fetch additional Vietnam proxies online (ProxyScrape / GeoNode) only when all static proxies in the file fail |
 | `VGTB_CONFIG` | `api` | Read VGTB directly. Set an empty string to disable scheduled VGTB collection or supply the path to a JSON file |
 | `VGTB_USERNAME` / `VGTB_PASSWORD` | *unset* | Fallback credentials when the data API requires authentication (HTTP 401) |
@@ -111,7 +111,7 @@ The app listens on `0.0.0.0` by default. It checks the port variables from left 
 
 ### 3. Run Node.js locally
 
-*Buôn Kuốp proxy note:* When deployed outside Vietnam (such as BotKeep Cloud), `buonkuop.vn:2016` may block overseas IPs. The repository bundles [app/buonkuop-proxies.json](app/buonkuop-proxies.json) for automatic Vietnam proxy failover whenever direct access fails (shared by both Node.js and Python). If all proxies in the file fail and `BUONKUOP_PROXY_AUTO_REFRESH=true`, the collector fetches additional Vietnam proxies online from ProxyScrape / GeoNode as a last-resort fallback. Free proxies rotate and expire over time; for stable operation, replace that file or set `BUONKUOP_PROXY` to your own Vietnam proxy. Set `BUONKUOP_PROXY_FILE=off` to disable the fallback proxy file. Credentials in proxy URLs are masked in logs and errors and are never saved to SQLite.
+*Buôn Kuốp proxy note:* When deployed outside Vietnam (such as BotKeep Cloud), `buonkuop.vn:2016` may block overseas IPs. The repository bundles [app/buonkuop-proxies-backup.json](app/buonkuop-proxies-backup.json) and [app/buonkuop-proxies.json](app/buonkuop-proxies.json) for automatic Vietnam proxy failover whenever direct access fails (shared by both Node.js and Python). If all proxies in the file fail and `BUONKUOP_PROXY_AUTO_REFRESH=true`, the collector fetches additional Vietnam proxies online from ProxyScrape / GeoNode as a last-resort fallback. Free proxies rotate and expire over time; for stable operation, replace that file or set `BUONKUOP_PROXY` to your own Vietnam proxy. Set `BUONKUOP_PROXY_FILE=off` to disable the fallback proxy file. Credentials in proxy URLs are masked in logs and errors and are never saved to SQLite.
 
 Skip the `git clone` line if you already have the repository at `~/quantrac`.
 

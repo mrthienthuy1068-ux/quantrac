@@ -24,7 +24,14 @@ VRAIN_PROVINCE_FILTER = [x.strip() for x in os.environ.get("VRAIN_PROVINCE_FILTE
 
 # --- Nguồn 2: buonkuop.vn (thông số quan trắc hồ chứa thủy điện Srêpôk) ---
 DEFAULT_BUONKUOP_URL = "https://buonkuop.vn:2016/pclb/quantrac.aspx"
+DEFAULT_BUONKUOP_BACKUP_PROXY_FILE = BASE_DIR / "app" / "buonkuop-proxies-backup.json"
 DEFAULT_BUONKUOP_PROXY_FILE = BASE_DIR / "app" / "buonkuop-proxies.json"
+
+
+def _default_proxy_files():
+    return ",".join(
+        str(p) for p in (DEFAULT_BUONKUOP_BACKUP_PROXY_FILE, DEFAULT_BUONKUOP_PROXY_FILE) if p.exists()
+    )
 
 
 def _parse_proxy_env(raw):
@@ -35,8 +42,14 @@ def _resolve_proxy_file_env(raw):
     val = (raw or "").strip()
     if not val or re.fullmatch(r"off|none|false|0", val, flags=re.I):
         return ""
-    p = Path(val)
-    return str(p if p.is_absolute() else (BASE_DIR / p).resolve())
+    resolved = []
+    for part in re.split(r"[,\n]+", val):
+        item = part.strip()
+        if not item:
+            continue
+        p = Path(item)
+        resolved.append(str(p if p.is_absolute() else (BASE_DIR / p).resolve()))
+    return ",".join(resolved)
 
 
 def _parse_bool_env(raw, default):
@@ -55,7 +68,7 @@ BUONKUOP_PROXY = _parse_proxy_env(os.environ.get("BUONKUOP_PROXY", ""))
 if "BUONKUOP_PROXY_FILE" in os.environ:
     BUONKUOP_PROXY_FILE = _resolve_proxy_file_env(os.environ.get("BUONKUOP_PROXY_FILE", ""))
 else:
-    BUONKUOP_PROXY_FILE = str(DEFAULT_BUONKUOP_PROXY_FILE) if DEFAULT_BUONKUOP_PROXY_FILE.exists() else ""
+    BUONKUOP_PROXY_FILE = _default_proxy_files()
 BUONKUOP_PROXY_AUTO_REFRESH = _parse_bool_env(os.environ.get("BUONKUOP_PROXY_AUTO_REFRESH"), True)
 
 _INIT_BUONKUOP_URL = BUONKUOP_URL
@@ -81,7 +94,7 @@ def get_buonkuop_proxy_file():
         return BUONKUOP_PROXY_FILE
     if "BUONKUOP_PROXY_FILE" in os.environ:
         return _resolve_proxy_file_env(os.environ.get("BUONKUOP_PROXY_FILE", ""))
-    return str(DEFAULT_BUONKUOP_PROXY_FILE) if DEFAULT_BUONKUOP_PROXY_FILE.exists() else ""
+    return _default_proxy_files()
 
 
 def get_buonkuop_proxy_auto_refresh():

@@ -95,7 +95,7 @@ Bản Node.js hỗ trợ từ phiên bản 20. Nên dùng **Node.js 22.13 trở 
 | `QUANTRAC_PASS` | *(trống)* | Mật khẩu HTTP Basic Auth |
 | `BUONKUOP_URL` | `https://buonkuop.vn:2016/pclb/quantrac.aspx` | Địa chỉ trang nguồn Buôn Kuốp |
 | `BUONKUOP_PROXY` | *(trống)* | Một hoặc nhiều proxy ưu tiên cho Buôn Kuốp (phân cách bằng dấu phẩy hoặc xuống dòng; hỗ trợ `http://`, `https://`, `socks5://`, `socks5h://`, `socks4://`, `socks4a://`) |
-| `BUONKUOP_PROXY_FILE` | `app/buonkuop-proxies.json` | Tệp danh sách proxy dự phòng (JSON hoặc văn bản). Đặt `off`, `none`, `false`, `0` hoặc chuỗi rỗng để tắt |
+| `BUONKUOP_PROXY_FILE` | `app/buonkuop-proxies-backup.json,app/buonkuop-proxies.json` | Một hoặc nhiều tệp danh sách proxy dự phòng (JSON hoặc văn bản, phân cách bằng dấu phẩy hoặc xuống dòng). Đặt `off`, `none`, `false`, `0` hoặc chuỗi rỗng để tắt |
 | `BUONKUOP_PROXY_AUTO_REFRESH` | `true` | Tự tìm thêm danh sách proxy Việt Nam trực tuyến (ProxyScrape / GeoNode) khi toàn bộ proxy trong tệp đều thất bại |
 | `VGTB_CONFIG` | `api` | Đọc trực tiếp từ VGTB. Đặt chuỗi rỗng để tắt hoặc nhập đường dẫn tệp JSON |
 | `VGTB_USERNAME` / `VGTB_PASSWORD` | *(trống)* | Tài khoản dự phòng khi API dữ liệu yêu cầu đăng nhập (HTTP 401) |
@@ -111,7 +111,7 @@ Bản Node.js hỗ trợ từ phiên bản 20. Nên dùng **Node.js 22.13 trở 
 
 ### 3. Chạy Node.js trên máy cá nhân
 
-*(Lưu ý về Buôn Kuốp:)* Khi triển khai ngoài Việt Nam (ví dụ BotKeep Cloud), máy chủ `buonkuop.vn:2016` có thể chặn IP quốc tế. Dự án kèm sẵn [app/buonkuop-proxies.json](app/buonkuop-proxies.json) để tự động chuyển sang proxy Việt Nam khi kết nối trực tiếp thất bại (dùng chung cho cả Node.js và Python). Nếu toàn bộ proxy trong tệp đều thất bại và `BUONKUOP_PROXY_AUTO_REFRESH=true`, ứng dụng sẽ tự lấy thêm proxy Việt Nam trực tuyến từ ProxyScrape / GeoNode làm phương án dự phòng cuối. Các proxy miễn phí có thể hết hạn hoặc thay đổi theo thời gian; để ổn định hơn, hãy thay tệp này hoặc đặt `BUONKUOP_PROXY` trỏ tới proxy Việt Nam của riêng bạn. Đặt `BUONKUOP_PROXY_FILE=off` để tắt danh sách proxy dự phòng. Thông tin đăng nhập trong URL proxy luôn được che trong log và không lưu vào cơ sở dữ liệu.
+*(Lưu ý về Buôn Kuốp:)* Khi triển khai ngoài Việt Nam (ví dụ BotKeep Cloud), máy chủ `buonkuop.vn:2016` có thể chặn IP quốc tế. Dự án kèm sẵn hai tệp [app/buonkuop-proxies-backup.json](app/buonkuop-proxies-backup.json) và [app/buonkuop-proxies.json](app/buonkuop-proxies.json) để tự động chuyển sang proxy Việt Nam khi kết nối trực tiếp thất bại (dùng chung cho cả Node.js và Python). Nếu toàn bộ proxy trong tệp đều thất bại và `BUONKUOP_PROXY_AUTO_REFRESH=true`, ứng dụng sẽ tự lấy thêm proxy Việt Nam trực tuyến từ ProxyScrape / GeoNode làm phương án dự phòng cuối. Các proxy miễn phí có thể hết hạn hoặc thay đổi theo thời gian; để ổn định hơn, hãy thay tệp này hoặc đặt `BUONKUOP_PROXY` trỏ tới proxy Việt Nam của riêng bạn. Đặt `BUONKUOP_PROXY_FILE=off` để tắt danh sách proxy dự phòng. Thông tin đăng nhập trong URL proxy luôn được che trong log và không lưu vào cơ sở dữ liệu.
 
 Nếu đã tải kho về `~/quantrac`, hãy bỏ qua dòng `git clone`.
 

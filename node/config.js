@@ -4,6 +4,7 @@ const path = require("node:path");
 
 const BASE_DIR = path.resolve(__dirname, "..");
 const DEFAULT_BUONKUOP_URL = "https://buonkuop.vn:2016/pclb/quantrac.aspx";
+const DEFAULT_BUONKUOP_BACKUP_PROXY_FILE = path.join(BASE_DIR, "app", "buonkuop-proxies-backup.json");
 const DEFAULT_BUONKUOP_PROXY_FILE = path.join(BASE_DIR, "app", "buonkuop-proxies.json");
 const envFile = path.join(BASE_DIR, ".env");
 if (typeof process.loadEnvFile === "function" && fs.existsSync(envFile)) {
@@ -70,9 +71,16 @@ const config = {
     if (process.env.BUONKUOP_PROXY_FILE !== undefined) {
       const val = String(process.env.BUONKUOP_PROXY_FILE).trim();
       if (!val || /^(off|none|false|0)$/i.test(val)) return "";
-      return path.resolve(BASE_DIR, val);
+      return val
+        .split(/[,\n]+/)
+        .map((x) => x.trim())
+        .filter(Boolean)
+        .map((x) => path.resolve(BASE_DIR, x))
+        .join(",");
     }
-    return fs.existsSync(DEFAULT_BUONKUOP_PROXY_FILE) ? DEFAULT_BUONKUOP_PROXY_FILE : "";
+    return [DEFAULT_BUONKUOP_BACKUP_PROXY_FILE, DEFAULT_BUONKUOP_PROXY_FILE]
+      .filter((p) => fs.existsSync(p))
+      .join(",");
   },
   set BUONKUOP_PROXY_FILE(value) {
     overrides.BUONKUOP_PROXY_FILE = value;

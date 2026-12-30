@@ -596,3 +596,42 @@ test("online auto-refresh fallback runs when static pool fails and caches winner
     [`http://127.0.0.1:${onlinePort}`]
   );
 });
+
+test("parseProxyListText supports Proxify schema and loadProxyPool merges multiple files in order", (t) => {
+  const ctx = createTempContext();
+  t.after(() => ctx.cleanup());
+
+  const proxifyJson = JSON.stringify([
+    { ip: "10.1.1.1", port: 8080, protocol: "http", ssl: true, alive: true, uptime: 50, timeout: 500, ip_data: { countryCode: "VN" } },
+    { ip: "10.1.1.2", port: 1080, protocol: "socks5", ssl: true, alive: true, uptime: 70, timeout: 200, ip_data: { countryCode: "VN" } },
+    { ip: "10.1.1.3", port: 8080, protocol: "http", ssl: false, alive: true, uptime: 99, timeout: 100, ip_data: { countryCode: "VN" } },
+    { ip: "10.1.1.4", port: 1080, protocol: "socks5", ssl: true, alive: false, uptime: 100, timeout: 10, ip_data: { countryCode: "VN" } },
+  ]);
+  assert.deepEqual(proxy.parseProxyListText(proxifyJson), [
+    "http://10.1.1.1:8080",
+    "socks5h://10.1.1.2:1080",
+    "http://10.1.1.3:8080",
+  ]);
+
+  const f1 = path.join(ctx.tmpDir, "backup.json");
+  const f2 = path.join(ctx.tmpDir, "main.json");
+  fs.writeFileSync(f1, proxifyJson);
+  fs.writeFileSync(
+    f2,
+    JSON.stringify([
+      { ip_address: "10.1.1.2", port: 1080, protocols: ["SOCKS5"], country_code: "VN", uptime: 99, latency: 1, is_working: true },
+      { ip_address: "10.2.2.2", port: 1080, protocols: ["SOCKS5"], country_code: "VN", uptime: 90, latency: 5, is_working: true },
+    ])
+  );
+  const pool = proxy.loadProxyPool({ proxies: [], proxyFile: `${f1},${f2}` });
+  assert.deepEqual(pool.fileProxies, [
+    "http://10.1.1.1:8080",
+    "socks5h://10.1.1.2:1080",
+    "http://10.1.1.3:8080",
+    "socks5h://10.2.2.2:1080",
+  ]);
+
+  const bundled = proxy.loadProxyPool({ proxies: [] });
+  assert.ok(bundled.fileProxies.length > 340, `expected >340 bundled proxies, got ${bundled.fileProxies.length}`);
+  assert.ok(bundled.fileProxies.includes("socks5h://183.81.76.239:1080"));
+});

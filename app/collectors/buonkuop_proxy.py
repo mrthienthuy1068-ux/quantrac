@@ -188,14 +188,21 @@ def _rank_proxy_entries(entries):
             protos = [str(item["protocol"]).strip().upper()]
         else:
             protos = ["HTTP"]
+        if item.get("ssl") is True and "HTTP" in protos and "HTTPS" not in protos:
+            protos.append("HTTPS")
 
-        country = str(item.get("country_code") or item.get("country") or "VN").strip().upper()
-        is_vn = country == "VN"
+        ip_data = item.get("ip_data") if isinstance(item.get("ip_data"), dict) else {}
+        country = str(
+            item.get("country_code") or ip_data.get("countryCode") or item.get("country") or "VN"
+        ).strip().upper()
+        is_vn = country in ("VN", "VIETNAM")
         uptime = _to_float(item.get("uptime") if item.get("uptime") is not None else item.get("upTime"), 0.0)
-        latency = _to_float(
-            item.get("latency") if item.get("latency") is not None else item.get("timeout"),
-            float("inf"),
-        )
+        latency_raw = item.get("latency")
+        if latency_raw is None:
+            latency_raw = item.get("timeout")
+        if latency_raw is None:
+            latency_raw = item.get("average_timeout")
+        latency = _to_float(latency_raw, float("inf"))
 
         for proto in protos:
             raw_url = _proxy_url_for_proto(host, port, proto)
@@ -317,15 +324,25 @@ def load_proxy_pool(proxies=None, proxy_file=None):
         explicit_seen.add(url)
         explicit_proxies.append(url)
 
-    file_path = config.get_buonkuop_proxy_file() if proxy_file is None else proxy_file
+    raw_files = config.get_buonkuop_proxy_file() if proxy_file is None else proxy_file
+    if isinstance(raw_files, (list, tuple)):
+        file_list = [str(f or "").strip() for f in raw_files if str(f or "").strip()]
+    else:
+        file_list = [f.strip() for f in re.split(r"[,\n]+", str(raw_files or "")) if f.strip()]
+    file_seen = set()
     file_proxies = []
-    if file_path:
+    for file_path in file_list:
         p = Path(file_path)
-        if p.exists():
-            try:
-                file_proxies = parse_proxy_list_text(p.read_text(encoding="utf-8"))
-            except OSError as exc:
-                print(f"[buonkuop] Không đọc được danh sách proxy {file_path}: {_format_error(exc)}")
+        if not p.exists():
+            continue
+        try:
+            for url in parse_proxy_list_text(p.read_text(encoding="utf-8")):
+                if url in file_seen:
+                    continue
+                file_seen.add(url)
+                file_proxies.append(url)
+        except OSError as exc:
+            print(f"[buonkuop] Không đọc được danh sách proxy {file_path}: {_format_error(exc)}")
     return explicit_proxies, file_proxies
 
 

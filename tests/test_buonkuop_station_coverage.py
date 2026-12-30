@@ -502,3 +502,37 @@ def test_stalled_connect_times_out_and_online_refresh_recovers(db_conn, tmp_path
         _stop_server(online_proxy)
         _stop_server(target)
         _stop_server(stalled)
+
+
+def test_parse_proxify_schema_and_load_multiple_proxy_files(tmp_path):
+    proxify_json = json.dumps([
+        {"ip": "10.1.1.1", "port": 8080, "protocol": "http", "ssl": True, "alive": True, "uptime": 50, "timeout": 500, "ip_data": {"countryCode": "VN"}},
+        {"ip": "10.1.1.2", "port": 1080, "protocol": "socks5", "ssl": True, "alive": True, "uptime": 70, "timeout": 200, "ip_data": {"countryCode": "VN"}},
+        {"ip": "10.1.1.3", "port": 8080, "protocol": "http", "ssl": False, "alive": True, "uptime": 99, "timeout": 100, "ip_data": {"countryCode": "VN"}},
+        {"ip": "10.1.1.4", "port": 1080, "protocol": "socks5", "ssl": True, "alive": False, "uptime": 100, "timeout": 10, "ip_data": {"countryCode": "VN"}},
+    ])
+    assert buonkuop_proxy.parse_proxy_list_text(proxify_json) == [
+        "http://10.1.1.1:8080",
+        "socks5h://10.1.1.2:1080",
+        "http://10.1.1.3:8080",
+    ]
+
+    f1 = tmp_path / "backup.json"
+    f2 = tmp_path / "main.json"
+    f1.write_text(proxify_json, encoding="utf-8")
+    f2.write_text(json.dumps([
+        {"ip_address": "10.1.1.2", "port": 1080, "protocols": ["SOCKS5"], "country_code": "VN", "uptime": 99, "latency": 1, "is_working": True},
+        {"ip_address": "10.2.2.2", "port": 1080, "protocols": ["SOCKS5"], "country_code": "VN", "uptime": 90, "latency": 5, "is_working": True},
+    ]), encoding="utf-8")
+
+    _exp, pool = buonkuop_proxy.load_proxy_pool(proxies=[], proxy_file=f"{f1},{f2}")
+    assert pool == [
+        "http://10.1.1.1:8080",
+        "socks5h://10.1.1.2:1080",
+        "http://10.1.1.3:8080",
+        "socks5h://10.2.2.2:1080",
+    ]
+
+    _exp_b, bundled = buonkuop_proxy.load_proxy_pool(proxies=[])
+    assert len(bundled) > 340
+    assert "socks5h://183.81.76.239:1080" in bundled
