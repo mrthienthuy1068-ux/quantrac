@@ -1,5 +1,6 @@
 """Cấu hình chung cho app quan trắc."""
 import os
+import re
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -22,7 +23,52 @@ VRAIN_REFERER = "https://www.vrain.vn/"
 VRAIN_PROVINCE_FILTER = [x.strip() for x in os.environ.get("VRAIN_PROVINCE_FILTER", "").split(",") if x.strip()]
 
 # --- Nguồn 2: buonkuop.vn (thông số quan trắc hồ chứa thủy điện Srêpôk) ---
-BUONKUOP_URL = "https://buonkuop.vn:2016/pclb/quantrac.aspx"
+DEFAULT_BUONKUOP_URL = "https://buonkuop.vn:2016/pclb/quantrac.aspx"
+DEFAULT_BUONKUOP_PROXY_FILE = BASE_DIR / "app" / "buonkuop-proxies.json"
+
+
+def _parse_proxy_env(raw):
+    return [x.strip() for x in re.split(r"[,\n]+", raw or "") if x.strip()]
+
+
+def _resolve_proxy_file_env(raw):
+    val = (raw or "").strip()
+    if not val or re.fullmatch(r"off|none|false|0", val, flags=re.I):
+        return ""
+    p = Path(val)
+    return str(p if p.is_absolute() else (BASE_DIR / p).resolve())
+
+
+BUONKUOP_URL = os.environ.get("BUONKUOP_URL", "").strip() or DEFAULT_BUONKUOP_URL
+BUONKUOP_PROXY = _parse_proxy_env(os.environ.get("BUONKUOP_PROXY", ""))
+if "BUONKUOP_PROXY_FILE" in os.environ:
+    BUONKUOP_PROXY_FILE = _resolve_proxy_file_env(os.environ.get("BUONKUOP_PROXY_FILE", ""))
+else:
+    BUONKUOP_PROXY_FILE = str(DEFAULT_BUONKUOP_PROXY_FILE) if DEFAULT_BUONKUOP_PROXY_FILE.exists() else ""
+
+_INIT_BUONKUOP_URL = BUONKUOP_URL
+_INIT_BUONKUOP_PROXY = list(BUONKUOP_PROXY)
+_INIT_BUONKUOP_PROXY_FILE = BUONKUOP_PROXY_FILE
+
+
+def get_buonkuop_url():
+    if BUONKUOP_URL != _INIT_BUONKUOP_URL:
+        return BUONKUOP_URL
+    return os.environ.get("BUONKUOP_URL", "").strip() or DEFAULT_BUONKUOP_URL
+
+
+def get_buonkuop_proxies():
+    if BUONKUOP_PROXY != _INIT_BUONKUOP_PROXY:
+        return list(BUONKUOP_PROXY)
+    return _parse_proxy_env(os.environ.get("BUONKUOP_PROXY", ""))
+
+
+def get_buonkuop_proxy_file():
+    if BUONKUOP_PROXY_FILE != _INIT_BUONKUOP_PROXY_FILE:
+        return BUONKUOP_PROXY_FILE
+    if "BUONKUOP_PROXY_FILE" in os.environ:
+        return _resolve_proxy_file_env(os.environ.get("BUONKUOP_PROXY_FILE", ""))
+    return str(DEFAULT_BUONKUOP_PROXY_FILE) if DEFAULT_BUONKUOP_PROXY_FILE.exists() else ""
 
 VGTB_CONFIG = os.environ.get("VGTB_CONFIG", "api")
 

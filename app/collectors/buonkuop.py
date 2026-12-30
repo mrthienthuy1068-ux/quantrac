@@ -13,10 +13,12 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
-from ..config import BUONKUOP_URL, HTTP_UA, TZ
+from .. import config
 from ..db import now_utc_iso, set_station_profiles, upsert_readings, upsert_stations
+from .buonkuop_proxy import fetch_text_with_failover
 
 SOURCE = "buonkuop"
+CARD_TITLE_RE = re.compile(r'<h5[^>]*class="[^"]*card-title[^"]*"[^>]*>', flags=re.I)
 
 # mã cột trên trang nguồn -> (metric, nhãn tiếng Việt, đơn vị)
 COLUMNS = {
@@ -32,23 +34,16 @@ COLUMNS = {
 DATE_RE = re.compile(r"(\d{1,2})\s*/\s*(\d{1,2})\D{0,24}?(\d{1,2})\s*:\s*(\d{2})")
 
 
+def _has_station_blocks(html):
+    return bool(CARD_TITLE_RE.search(html or ""))
+
+
 def _get(url, timeout=60, attempts=3):
-    last = None
-    for i in range(attempts):
-        try:
-            r = httpx.get(
-                url,
-                timeout=timeout,
-                follow_redirects=True,
-                headers={"User-Agent": HTTP_UA, "Accept-Language": "vi,en"},
-            )
-            r.raise_for_status()
-            r.encoding = r.encoding or "utf-8"
-            return r
-        except Exception as exc:  # noqa: BLE001
-            last = exc
-            time.sleep(2 * (i + 1))
-    raise RuntimeError(f"GET {url} thất bại: {last}")
+    text = fetch_text_with_failover(url, timeout=timeout, attempts=attempts)
+    return httpx.Response(200, text=text)
+
+
+_DEFAULT_GET = _get
 
 
 def _clean(fragment):
@@ -133,11 +128,15 @@ def _pump_rows(html, now, collected):
 
 
 def collect(conn, now=None, run_id=None):
-    tz = ZoneInfo(TZ)
+    tz = ZoneInfo(config.TZ)
     now = now or datetime.now(tz)
     collected = now_utc_iso()
     current_hour = now.replace(minute=0, second=0, microsecond=0)
-    html = _get(BUONKUOP_URL).text
+    url = config.get_buonkuop_url()
+    if _get is _DEFAULT_GET:
+        html = fetch_text_with_failover(url, conn=conn, validate=_has_station_blocks)
+    else:
+        html = _get(url).text
 
     blocks = re.split(r'<h5[^>]*class="[^"]*card-title[^"]*"[^>]*>', html, flags=re.I)[1:]
     if not blocks:
@@ -250,7 +249,7 @@ def collect(conn, now=None, run_id=None):
         raise RuntimeError("Nguồn Buôn Kuốp không trả về số đo hợp lệ")
 
     stations = [dict(source=SOURCE, station=s, lat=None, lng=None, city=None, address=None,
-                     uuid=None, extra=BUONKUOP_URL, updated_at=collected) for s in sorted(seen)]
+                     uuid=None, extra=url, updated_at=collected) for s in sorted(seen)]
     with conn:
         upsert_stations(conn, stations, commit=False)
         set_station_profiles(conn, [("reservoir", None, SOURCE, s) for s in reservoirs])

@@ -1,0 +1,5039 @@
+[
+  {
+    "ip_address": "27.74.14.56",
+    "port": 5000,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 85,
+    "download_speed": 345,
+    "uptime": 100,
+    "last_checked": "15 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.74.13.212",
+    "port": 5012,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 156,
+    "download_speed": 307,
+    "uptime": 100,
+    "last_checked": "15 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "103.156.0.249",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 208,
+    "download_speed": 127,
+    "uptime": 100,
+    "last_checked": "4 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "118.71.44.176",
+    "port": 1107,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 254,
+    "download_speed": 893,
+    "uptime": 100,
+    "last_checked": "11 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.114.56.13",
+    "port": 20001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 322,
+    "download_speed": 723,
+    "uptime": 100,
+    "last_checked": "21 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.106.136.205",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 332,
+    "download_speed": 531,
+    "uptime": 100,
+    "last_checked": "11 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.241.0.216",
+    "port": 55205,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 335,
+    "download_speed": 254,
+    "uptime": 100,
+    "last_checked": "24 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "103.182.22.221",
+    "port": 9000,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 575,
+    "download_speed": 988,
+    "uptime": 100,
+    "last_checked": "7 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "103.182.22.25",
+    "port": 9000,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 761,
+    "download_speed": 184,
+    "uptime": 100,
+    "last_checked": "25 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.101.76.225",
+    "port": 1085,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 50,
+    "download_speed": 1067,
+    "uptime": 99,
+    "last_checked": "27 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "115.79.236.172",
+    "port": 5002,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 121,
+    "download_speed": 844,
+    "uptime": 99,
+    "last_checked": "25 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.112.52.40",
+    "port": 20001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 133,
+    "download_speed": 390,
+    "uptime": 99,
+    "last_checked": "23 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "203.205.33.131",
+    "port": 1452,
+    "protocols": [
+      "HTTP",
+      "HTTPS"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 167,
+    "download_speed": 745,
+    "uptime": 99,
+    "last_checked": "27 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.245.71.217",
+    "port": 1102,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 198,
+    "download_speed": 950,
+    "uptime": 99,
+    "last_checked": "3 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "123.25.116.228",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 341,
+    "download_speed": 61,
+    "uptime": 99,
+    "last_checked": "30 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.114.56.12",
+    "port": 20001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 406,
+    "download_speed": 249,
+    "uptime": 99,
+    "last_checked": "25 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "118.71.44.176",
+    "port": 1095,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 475,
+    "download_speed": 1170,
+    "uptime": 99,
+    "last_checked": "19 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "117.0.76.112",
+    "port": 1055,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 490,
+    "download_speed": 721,
+    "uptime": 99,
+    "last_checked": "20 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "14.248.84.131",
+    "port": 8080,
+    "protocols": [
+      "HTTP",
+      "HTTPS"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 501,
+    "download_speed": 848,
+    "uptime": 99,
+    "last_checked": "7 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.114.56.172",
+    "port": 20001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 555,
+    "download_speed": 134,
+    "uptime": 99,
+    "last_checked": "15 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.116.103.107",
+    "port": 1081,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 570,
+    "download_speed": 664,
+    "uptime": 99,
+    "last_checked": "26 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "58.187.44.103",
+    "port": 1084,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 583,
+    "download_speed": 542,
+    "uptime": 99,
+    "last_checked": "6 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.245.71.194",
+    "port": 1032,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 682,
+    "download_speed": 167,
+    "uptime": 99,
+    "last_checked": "8 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.114.56.3",
+    "port": 20001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 725,
+    "download_speed": 504,
+    "uptime": 99,
+    "last_checked": "14 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "221.132.21.115",
+    "port": 10808,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 24,
+    "download_speed": 643,
+    "uptime": 98,
+    "last_checked": "4 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.111.166.32",
+    "port": 1080,
+    "protocols": [
+      "HTTP",
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 119,
+    "download_speed": 100,
+    "uptime": 98,
+    "last_checked": "5 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.248.212.90",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 166,
+    "download_speed": 879,
+    "uptime": 98,
+    "last_checked": "20 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.241.27.51",
+    "port": 45328,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 197,
+    "download_speed": 1038,
+    "uptime": 98,
+    "last_checked": "12 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "58.186.169.160",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 294,
+    "download_speed": 846,
+    "uptime": 98,
+    "last_checked": "4 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "125.234.88.67",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 421,
+    "download_speed": 975,
+    "uptime": 98,
+    "last_checked": "10 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "1.53.24.75",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 534,
+    "download_speed": 1028,
+    "uptime": 98,
+    "last_checked": "1 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "58.186.169.160",
+    "port": 1090,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 536,
+    "download_speed": 1090,
+    "uptime": 98,
+    "last_checked": "17 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "123.30.154.171",
+    "port": 7777,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 647,
+    "download_speed": 959,
+    "uptime": 98,
+    "last_checked": "27 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.101.13.111",
+    "port": 20002,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 767,
+    "download_speed": 552,
+    "uptime": 98,
+    "last_checked": "3 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.97.240.124",
+    "port": 1543,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 44,
+    "download_speed": 315,
+    "uptime": 97,
+    "last_checked": "27 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.114.236.34",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 91,
+    "download_speed": 617,
+    "uptime": 97,
+    "last_checked": "29 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.115.72.145",
+    "port": 1102,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 199,
+    "download_speed": 87,
+    "uptime": 97,
+    "last_checked": "14 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.100.219.251",
+    "port": 1080,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 273,
+    "download_speed": 978,
+    "uptime": 97,
+    "last_checked": "7 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "103.182.22.57",
+    "port": 9000,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 288,
+    "download_speed": 898,
+    "uptime": 97,
+    "last_checked": "10 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.248.208.210",
+    "port": 1080,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 308,
+    "download_speed": 460,
+    "uptime": 97,
+    "last_checked": "2 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.228.123.232",
+    "port": 40001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 430,
+    "download_speed": 802,
+    "uptime": 97,
+    "last_checked": "11 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.101.84.186",
+    "port": 1095,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 512,
+    "download_speed": 52,
+    "uptime": 97,
+    "last_checked": "7 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.252.192.212",
+    "port": 5000,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 543,
+    "download_speed": 1043,
+    "uptime": 97,
+    "last_checked": "27 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.74.14.82",
+    "port": 5001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 706,
+    "download_speed": 143,
+    "uptime": 97,
+    "last_checked": "20 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "118.71.154.93",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 737,
+    "download_speed": 1053,
+    "uptime": 97,
+    "last_checked": "16 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.101.0.43",
+    "port": 1084,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 55,
+    "download_speed": 611,
+    "uptime": 96,
+    "last_checked": "28 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "160.30.204.24",
+    "port": 20004,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 56,
+    "download_speed": 865,
+    "uptime": 96,
+    "last_checked": "11 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.114.56.4",
+    "port": 20001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 62,
+    "download_speed": 482,
+    "uptime": 96,
+    "last_checked": "18 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "103.162.30.189",
+    "port": 10808,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 319,
+    "download_speed": 545,
+    "uptime": 96,
+    "last_checked": "3 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.115.12.86",
+    "port": 20001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 388,
+    "download_speed": 1073,
+    "uptime": 96,
+    "last_checked": "6 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.105.31.253",
+    "port": 5000,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 619,
+    "download_speed": 1092,
+    "uptime": 96,
+    "last_checked": "18 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.241.15.131",
+    "port": 59355,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 626,
+    "download_speed": 520,
+    "uptime": 96,
+    "last_checked": "2 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "103.182.22.175",
+    "port": 9000,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 779,
+    "download_speed": 61,
+    "uptime": 96,
+    "last_checked": "8 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "115.74.153.252",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 41,
+    "download_speed": 962,
+    "uptime": 95,
+    "last_checked": "22 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.245.71.217",
+    "port": 1037,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 43,
+    "download_speed": 279,
+    "uptime": 95,
+    "last_checked": "29 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "113.164.175.66",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 100,
+    "download_speed": 109,
+    "uptime": 95,
+    "last_checked": "17 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.253.90.204",
+    "port": 1081,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 143,
+    "download_speed": 1101,
+    "uptime": 95,
+    "last_checked": "6 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.114.69.118",
+    "port": 20001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 317,
+    "download_speed": 542,
+    "uptime": 95,
+    "last_checked": "27 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "113.163.189.162",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 377,
+    "download_speed": 598,
+    "uptime": 95,
+    "last_checked": "14 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.114.69.122",
+    "port": 20001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 447,
+    "download_speed": 1067,
+    "uptime": 95,
+    "last_checked": "16 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.113.76.175",
+    "port": 20001,
+    "protocols": [
+      "SOCKS4",
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 490,
+    "download_speed": 101,
+    "uptime": 95,
+    "last_checked": "7 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "58.187.44.85",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 502,
+    "download_speed": 869,
+    "uptime": 95,
+    "last_checked": "13 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.114.69.177",
+    "port": 20001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 583,
+    "download_speed": 1191,
+    "uptime": 95,
+    "last_checked": "21 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "113.22.221.35",
+    "port": 20000,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 42,
+    "download_speed": 793,
+    "uptime": 94,
+    "last_checked": "29 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "14.178.142.11",
+    "port": 80,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 88,
+    "download_speed": 350,
+    "uptime": 94,
+    "last_checked": "14 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "1.52.139.146",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 125,
+    "download_speed": 1010,
+    "uptime": 94,
+    "last_checked": "24 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "58.187.44.103",
+    "port": 1087,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 137,
+    "download_speed": 332,
+    "uptime": 94,
+    "last_checked": "20 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "180.93.102.159",
+    "port": 40002,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 184,
+    "download_speed": 448,
+    "uptime": 94,
+    "last_checked": "30 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "163.223.231.155",
+    "port": 59152,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 225,
+    "download_speed": 1183,
+    "uptime": 94,
+    "last_checked": "5 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "183.80.201.45",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 253,
+    "download_speed": 951,
+    "uptime": 94,
+    "last_checked": "10 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "130.94.4.70",
+    "port": 80,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 259,
+    "download_speed": 408,
+    "uptime": 94,
+    "last_checked": "23 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "103.82.20.76",
+    "port": 8080,
+    "protocols": [
+      "HTTP",
+      "HTTPS"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 298,
+    "download_speed": 94,
+    "uptime": 94,
+    "last_checked": "21 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "118.69.134.153",
+    "port": 20000,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 398,
+    "download_speed": 736,
+    "uptime": 94,
+    "last_checked": "14 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "103.20.102.155",
+    "port": 2928,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 457,
+    "download_speed": 596,
+    "uptime": 94,
+    "last_checked": "4 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.115.72.47",
+    "port": 1085,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 469,
+    "download_speed": 670,
+    "uptime": 94,
+    "last_checked": "29 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "118.68.3.58",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 471,
+    "download_speed": 815,
+    "uptime": 94,
+    "last_checked": "8 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.74.13.221",
+    "port": 5000,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 650,
+    "download_speed": 575,
+    "uptime": 94,
+    "last_checked": "25 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "103.182.22.85",
+    "port": 9000,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 148,
+    "download_speed": 467,
+    "uptime": 93,
+    "last_checked": "16 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "118.69.186.75",
+    "port": 1452,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 235,
+    "download_speed": 1074,
+    "uptime": 93,
+    "last_checked": "14 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.101.102.233",
+    "port": 5000,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 249,
+    "download_speed": 1101,
+    "uptime": 93,
+    "last_checked": "25 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.69.68.185",
+    "port": 1111,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 657,
+    "download_speed": 58,
+    "uptime": 93,
+    "last_checked": "16 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "14.225.205.152",
+    "port": 1082,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 735,
+    "download_speed": 1181,
+    "uptime": 93,
+    "last_checked": "18 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "222.252.144.246",
+    "port": 8080,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 766,
+    "download_speed": 462,
+    "uptime": 93,
+    "last_checked": "17 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "160.22.74.10",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 776,
+    "download_speed": 465,
+    "uptime": 93,
+    "last_checked": "6 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.101.102.234",
+    "port": 5000,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 147,
+    "download_speed": 614,
+    "uptime": 92,
+    "last_checked": "24 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "103.3.246.152",
+    "port": 3128,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 205,
+    "download_speed": 926,
+    "uptime": 92,
+    "last_checked": "5 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "118.69.32.171",
+    "port": 20000,
+    "protocols": [
+      "HTTP",
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 274,
+    "download_speed": 989,
+    "uptime": 92,
+    "last_checked": "21 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "118.69.182.184",
+    "port": 8082,
+    "protocols": [
+      "HTTP",
+      "HTTPS"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 363,
+    "download_speed": 89,
+    "uptime": 92,
+    "last_checked": "26 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.69.71.250",
+    "port": 1058,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 400,
+    "download_speed": 265,
+    "uptime": 92,
+    "last_checked": "8 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "101.96.98.153",
+    "port": 8080,
+    "protocols": [
+      "HTTP",
+      "HTTPS"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 402,
+    "download_speed": 413,
+    "uptime": 92,
+    "last_checked": "12 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.75.152.169",
+    "port": 1080,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 438,
+    "download_speed": 839,
+    "uptime": 92,
+    "last_checked": "12 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "113.181.199.28",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 444,
+    "download_speed": 1004,
+    "uptime": 92,
+    "last_checked": "27 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "103.45.232.163",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 514,
+    "download_speed": 79,
+    "uptime": 92,
+    "last_checked": "12 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.245.71.217",
+    "port": 1085,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 534,
+    "download_speed": 758,
+    "uptime": 92,
+    "last_checked": "8 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.104.154.193",
+    "port": 1053,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 616,
+    "download_speed": 114,
+    "uptime": 92,
+    "last_checked": "14 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.113.229.111",
+    "port": 20001,
+    "protocols": [
+      "SOCKS4",
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 690,
+    "download_speed": 467,
+    "uptime": 92,
+    "last_checked": "29 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.96.36.148",
+    "port": 1106,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 722,
+    "download_speed": 538,
+    "uptime": 92,
+    "last_checked": "12 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.68.169.53",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 726,
+    "download_speed": 528,
+    "uptime": 92,
+    "last_checked": "16 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "14.234.100.240",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 48,
+    "download_speed": 795,
+    "uptime": 91,
+    "last_checked": "25 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "113.22.101.13",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 88,
+    "download_speed": 147,
+    "uptime": 91,
+    "last_checked": "12 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "103.182.22.223",
+    "port": 9000,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 149,
+    "download_speed": 896,
+    "uptime": 91,
+    "last_checked": "16 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.241.27.51",
+    "port": 52132,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 154,
+    "download_speed": 856,
+    "uptime": 91,
+    "last_checked": "28 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.234.162.101",
+    "port": 1084,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 248,
+    "download_speed": 791,
+    "uptime": 91,
+    "last_checked": "9 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.236.130.227",
+    "port": 60653,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 375,
+    "download_speed": 76,
+    "uptime": 91,
+    "last_checked": "12 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "113.166.93.239",
+    "port": 5678,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 464,
+    "download_speed": 667,
+    "uptime": 91,
+    "last_checked": "5 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "163.181.123.54",
+    "port": 8080,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 63,
+    "download_speed": 1197,
+    "uptime": 90,
+    "last_checked": "6 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.97.117.27",
+    "port": 4153,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 181,
+    "download_speed": 497,
+    "uptime": 90,
+    "last_checked": "11 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "101.96.122.196",
+    "port": 8080,
+    "protocols": [
+      "HTTP",
+      "HTTPS"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 253,
+    "download_speed": 1088,
+    "uptime": 90,
+    "last_checked": "5 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "160.25.83.52",
+    "port": 1084,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 295,
+    "download_speed": 663,
+    "uptime": 90,
+    "last_checked": "12 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.101.13.111",
+    "port": 20001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 304,
+    "download_speed": 512,
+    "uptime": 90,
+    "last_checked": "14 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "103.182.22.174",
+    "port": 9000,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 370,
+    "download_speed": 344,
+    "uptime": 90,
+    "last_checked": "22 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.238.101.122",
+    "port": 1037,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 421,
+    "download_speed": 100,
+    "uptime": 90,
+    "last_checked": "6 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.101.13.69",
+    "port": 20002,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 434,
+    "download_speed": 532,
+    "uptime": 90,
+    "last_checked": "28 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "119.17.211.204",
+    "port": 8080,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 456,
+    "download_speed": 1035,
+    "uptime": 90,
+    "last_checked": "4 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.116.103.107",
+    "port": 1106,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 627,
+    "download_speed": 744,
+    "uptime": 90,
+    "last_checked": "26 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.118.180.40",
+    "port": 1083,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 632,
+    "download_speed": 536,
+    "uptime": 90,
+    "last_checked": "15 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "113.160.130.82",
+    "port": 443,
+    "protocols": [
+      "HTTP",
+      "HTTPS"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 680,
+    "download_speed": 791,
+    "uptime": 90,
+    "last_checked": "2 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "113.173.78.217",
+    "port": 40160,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 732,
+    "download_speed": 55,
+    "uptime": 90,
+    "last_checked": "7 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.248.221.49",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 735,
+    "download_speed": 152,
+    "uptime": 90,
+    "last_checked": "14 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "113.176.46.96",
+    "port": 80,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 740,
+    "download_speed": 879,
+    "uptime": 90,
+    "last_checked": "4 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.114.62.4",
+    "port": 20001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 746,
+    "download_speed": 376,
+    "uptime": 90,
+    "last_checked": "18 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.101.73.52",
+    "port": 1073,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 50,
+    "download_speed": 724,
+    "uptime": 89,
+    "last_checked": "27 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.112.222.228",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 129,
+    "download_speed": 139,
+    "uptime": 89,
+    "last_checked": "30 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.96.16.226",
+    "port": 80,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 133,
+    "download_speed": 537,
+    "uptime": 89,
+    "last_checked": "28 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.97.182.153",
+    "port": 8080,
+    "protocols": [
+      "HTTP",
+      "HTTPS"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 141,
+    "download_speed": 752,
+    "uptime": 89,
+    "last_checked": "4 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.101.84.186",
+    "port": 1032,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 246,
+    "download_speed": 1113,
+    "uptime": 89,
+    "last_checked": "20 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "118.70.82.27",
+    "port": 1083,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 289,
+    "download_speed": 655,
+    "uptime": 89,
+    "last_checked": "28 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.104.152.58",
+    "port": 1100,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 310,
+    "download_speed": 1188,
+    "uptime": 89,
+    "last_checked": "24 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.245.71.236",
+    "port": 1095,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 354,
+    "download_speed": 120,
+    "uptime": 89,
+    "last_checked": "29 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "113.176.118.150",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 429,
+    "download_speed": 411,
+    "uptime": 89,
+    "last_checked": "19 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "183.80.218.13",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 450,
+    "download_speed": 1049,
+    "uptime": 89,
+    "last_checked": "27 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "58.187.97.254",
+    "port": 1096,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 543,
+    "download_speed": 482,
+    "uptime": 89,
+    "last_checked": "2 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.101.13.116",
+    "port": 20002,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 663,
+    "download_speed": 561,
+    "uptime": 89,
+    "last_checked": "28 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "125.234.89.79",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 125,
+    "download_speed": 535,
+    "uptime": 88,
+    "last_checked": "6 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "117.0.76.112",
+    "port": 1060,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 153,
+    "download_speed": 670,
+    "uptime": 88,
+    "last_checked": "27 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.114.69.56",
+    "port": 20001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 205,
+    "download_speed": 580,
+    "uptime": 88,
+    "last_checked": "4 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "103.162.23.68",
+    "port": 10001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 216,
+    "download_speed": 521,
+    "uptime": 88,
+    "last_checked": "13 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.248.209.24",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 236,
+    "download_speed": 464,
+    "uptime": 88,
+    "last_checked": "4 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "58.187.26.252",
+    "port": 1085,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 273,
+    "download_speed": 705,
+    "uptime": 88,
+    "last_checked": "17 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "103.92.26.190",
+    "port": 4002,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 307,
+    "download_speed": 1188,
+    "uptime": 88,
+    "last_checked": "9 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "118.71.172.87",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 310,
+    "download_speed": 962,
+    "uptime": 88,
+    "last_checked": "20 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.101.14.169",
+    "port": 1119,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 343,
+    "download_speed": 932,
+    "uptime": 88,
+    "last_checked": "22 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "103.82.39.87",
+    "port": 5004,
+    "protocols": [
+      "HTTP",
+      "HTTPS"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 392,
+    "download_speed": 532,
+    "uptime": 88,
+    "last_checked": "18 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.237.99.212",
+    "port": 15498,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 420,
+    "download_speed": 988,
+    "uptime": 88,
+    "last_checked": "14 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.253.91.148",
+    "port": 1056,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 648,
+    "download_speed": 118,
+    "uptime": 88,
+    "last_checked": "30 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.114.69.166",
+    "port": 20001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 654,
+    "download_speed": 332,
+    "uptime": 88,
+    "last_checked": "3 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "103.157.219.4",
+    "port": 80,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 100,
+    "download_speed": 45,
+    "uptime": 87,
+    "last_checked": "5 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "103.182.22.198",
+    "port": 9000,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 216,
+    "download_speed": 749,
+    "uptime": 87,
+    "last_checked": "13 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "103.182.22.245",
+    "port": 9000,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 227,
+    "download_speed": 727,
+    "uptime": 87,
+    "last_checked": "16 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "103.82.23.118",
+    "port": 6323,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 269,
+    "download_speed": 781,
+    "uptime": 87,
+    "last_checked": "27 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.69.78.20",
+    "port": 1079,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 458,
+    "download_speed": 1066,
+    "uptime": 87,
+    "last_checked": "26 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.106.110.135",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 492,
+    "download_speed": 772,
+    "uptime": 87,
+    "last_checked": "27 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "118.70.131.249",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 612,
+    "download_speed": 113,
+    "uptime": 87,
+    "last_checked": "14 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.100.219.205",
+    "port": 1080,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 619,
+    "download_speed": 1200,
+    "uptime": 87,
+    "last_checked": "4 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "222.252.97.26",
+    "port": 8008,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 638,
+    "download_speed": 671,
+    "uptime": 87,
+    "last_checked": "18 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "14.187.141.43",
+    "port": 19132,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 667,
+    "download_speed": 455,
+    "uptime": 87,
+    "last_checked": "27 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.72.152.132",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 746,
+    "download_speed": 324,
+    "uptime": 87,
+    "last_checked": "29 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.238.101.122",
+    "port": 1116,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 747,
+    "download_speed": 991,
+    "uptime": 87,
+    "last_checked": "8 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "113.160.115.254",
+    "port": 80,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 43,
+    "download_speed": 259,
+    "uptime": 86,
+    "last_checked": "21 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "222.252.14.70",
+    "port": 8443,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 43,
+    "download_speed": 997,
+    "uptime": 86,
+    "last_checked": "26 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "160.25.74.55",
+    "port": 1080,
+    "protocols": [
+      "HTTP",
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 91,
+    "download_speed": 792,
+    "uptime": 86,
+    "last_checked": "18 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.104.152.58",
+    "port": 1112,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 244,
+    "download_speed": 364,
+    "uptime": 86,
+    "last_checked": "30 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.101.84.167",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 265,
+    "download_speed": 823,
+    "uptime": 86,
+    "last_checked": "6 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.114.56.61",
+    "port": 20001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 305,
+    "download_speed": 366,
+    "uptime": 86,
+    "last_checked": "14 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.112.242.111",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 342,
+    "download_speed": 249,
+    "uptime": 86,
+    "last_checked": "30 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.249.232.52",
+    "port": 5000,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 368,
+    "download_speed": 74,
+    "uptime": 86,
+    "last_checked": "28 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.77.231.72",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 456,
+    "download_speed": 107,
+    "uptime": 86,
+    "last_checked": "1 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "113.161.185.160",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 472,
+    "download_speed": 806,
+    "uptime": 86,
+    "last_checked": "1 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.114.56.247",
+    "port": 20001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 556,
+    "download_speed": 350,
+    "uptime": 86,
+    "last_checked": "6 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.116.193.98",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 583,
+    "download_speed": 333,
+    "uptime": 86,
+    "last_checked": "6 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "58.187.104.62",
+    "port": 1081,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 738,
+    "download_speed": 1155,
+    "uptime": 86,
+    "last_checked": "23 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.248.219.139",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 136,
+    "download_speed": 776,
+    "uptime": 85,
+    "last_checked": "13 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.101.14.169",
+    "port": 1088,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 173,
+    "download_speed": 708,
+    "uptime": 85,
+    "last_checked": "2 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.96.15.210",
+    "port": 60000,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 241,
+    "download_speed": 706,
+    "uptime": 85,
+    "last_checked": "12 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "180.93.102.159",
+    "port": 40015,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 337,
+    "download_speed": 641,
+    "uptime": 85,
+    "last_checked": "28 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "103.182.22.247",
+    "port": 9000,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 395,
+    "download_speed": 30,
+    "uptime": 85,
+    "last_checked": "21 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.253.88.221",
+    "port": 1040,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 429,
+    "download_speed": 533,
+    "uptime": 85,
+    "last_checked": "28 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.113.53.255",
+    "port": 20001,
+    "protocols": [
+      "SOCKS4",
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 487,
+    "download_speed": 651,
+    "uptime": 85,
+    "last_checked": "30 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "118.71.44.176",
+    "port": 1086,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 530,
+    "download_speed": 141,
+    "uptime": 85,
+    "last_checked": "8 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "118.69.104.63",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 618,
+    "download_speed": 896,
+    "uptime": 85,
+    "last_checked": "14 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "125.234.91.224",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 637,
+    "download_speed": 536,
+    "uptime": 85,
+    "last_checked": "17 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.248.223.167",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 656,
+    "download_speed": 1068,
+    "uptime": 85,
+    "last_checked": "16 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "103.82.23.118",
+    "port": 6200,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 755,
+    "download_speed": 331,
+    "uptime": 85,
+    "last_checked": "29 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "113.161.185.238",
+    "port": 3128,
+    "protocols": [
+      "HTTP",
+      "HTTPS"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 79,
+    "download_speed": 1128,
+    "uptime": 84,
+    "last_checked": "11 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.74.13.219",
+    "port": 5000,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 85,
+    "download_speed": 466,
+    "uptime": 84,
+    "last_checked": "11 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "118.69.180.41",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 89,
+    "download_speed": 1185,
+    "uptime": 84,
+    "last_checked": "5 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.114.56.27",
+    "port": 20001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 178,
+    "download_speed": 1163,
+    "uptime": 84,
+    "last_checked": "19 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "103.182.22.189",
+    "port": 9000,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 187,
+    "download_speed": 1118,
+    "uptime": 84,
+    "last_checked": "11 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.232.51.177",
+    "port": 5000,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 223,
+    "download_speed": 1096,
+    "uptime": 84,
+    "last_checked": "28 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "14.232.166.150",
+    "port": 5678,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 243,
+    "download_speed": 186,
+    "uptime": 84,
+    "last_checked": "30 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "118.68.3.12",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 324,
+    "download_speed": 1072,
+    "uptime": 84,
+    "last_checked": "18 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "113.22.125.173",
+    "port": 80,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 484,
+    "download_speed": 879,
+    "uptime": 84,
+    "last_checked": "16 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "113.160.115.254",
+    "port": 8080,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 570,
+    "download_speed": 491,
+    "uptime": 84,
+    "last_checked": "10 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.114.62.75",
+    "port": 20001,
+    "protocols": [
+      "SOCKS4",
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 612,
+    "download_speed": 584,
+    "uptime": 84,
+    "last_checked": "14 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "118.69.62.138",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 618,
+    "download_speed": 949,
+    "uptime": 84,
+    "last_checked": "27 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.69.165.83",
+    "port": 5325,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 661,
+    "download_speed": 719,
+    "uptime": 84,
+    "last_checked": "6 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.77.228.98",
+    "port": 1080,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 684,
+    "download_speed": 1043,
+    "uptime": 84,
+    "last_checked": "27 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.249.163.170",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 738,
+    "download_speed": 306,
+    "uptime": 84,
+    "last_checked": "6 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.241.15.131",
+    "port": 60629,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 110,
+    "download_speed": 357,
+    "uptime": 83,
+    "last_checked": "27 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.101.84.186",
+    "port": 1091,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 115,
+    "download_speed": 693,
+    "uptime": 83,
+    "last_checked": "16 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "113.23.66.71",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 122,
+    "download_speed": 190,
+    "uptime": 83,
+    "last_checked": "26 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "103.74.103.37",
+    "port": 1080,
+    "protocols": [
+      "HTTP",
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 139,
+    "download_speed": 33,
+    "uptime": 83,
+    "last_checked": "6 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.237.81.44",
+    "port": 10005,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 228,
+    "download_speed": 426,
+    "uptime": 83,
+    "last_checked": "9 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.77.229.7",
+    "port": 1080,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 251,
+    "download_speed": 130,
+    "uptime": 83,
+    "last_checked": "16 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "58.186.234.187",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 253,
+    "download_speed": 30,
+    "uptime": 83,
+    "last_checked": "25 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "103.82.38.220",
+    "port": 8888,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 375,
+    "download_speed": 207,
+    "uptime": 83,
+    "last_checked": "19 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.104.155.66",
+    "port": 1095,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 416,
+    "download_speed": 797,
+    "uptime": 83,
+    "last_checked": "30 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "103.82.23.118",
+    "port": 6214,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 489,
+    "download_speed": 516,
+    "uptime": 83,
+    "last_checked": "6 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.249.163.170",
+    "port": 1452,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 498,
+    "download_speed": 266,
+    "uptime": 83,
+    "last_checked": "9 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.106.109.161",
+    "port": 1080,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 567,
+    "download_speed": 630,
+    "uptime": 83,
+    "last_checked": "16 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "160.30.204.24",
+    "port": 20003,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 57,
+    "download_speed": 569,
+    "uptime": 82,
+    "last_checked": "20 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.73.208.144",
+    "port": 1028,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 108,
+    "download_speed": 123,
+    "uptime": 82,
+    "last_checked": "4 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.114.69.160",
+    "port": 20001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 127,
+    "download_speed": 302,
+    "uptime": 82,
+    "last_checked": "5 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.244.199.151",
+    "port": 1337,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 140,
+    "download_speed": 987,
+    "uptime": 82,
+    "last_checked": "18 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "180.148.4.168",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 282,
+    "download_speed": 107,
+    "uptime": 82,
+    "last_checked": "15 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.248.210.30",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 298,
+    "download_speed": 46,
+    "uptime": 82,
+    "last_checked": "6 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.105.164.165",
+    "port": 5003,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 312,
+    "download_speed": 329,
+    "uptime": 82,
+    "last_checked": "19 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.241.21.204",
+    "port": 54633,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 335,
+    "download_speed": 802,
+    "uptime": 82,
+    "last_checked": "30 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.79.58.245",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 495,
+    "download_speed": 365,
+    "uptime": 82,
+    "last_checked": "21 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.112.52.239",
+    "port": 20001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 551,
+    "download_speed": 542,
+    "uptime": 82,
+    "last_checked": "8 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "118.69.183.149",
+    "port": 8080,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 552,
+    "download_speed": 765,
+    "uptime": 82,
+    "last_checked": "12 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "118.71.105.133",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 694,
+    "download_speed": 153,
+    "uptime": 82,
+    "last_checked": "3 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.74.14.42",
+    "port": 5000,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 706,
+    "download_speed": 1146,
+    "uptime": 82,
+    "last_checked": "15 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.249.235.114",
+    "port": 5002,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 61,
+    "download_speed": 447,
+    "uptime": 81,
+    "last_checked": "27 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.247.247.113",
+    "port": 1080,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 212,
+    "download_speed": 986,
+    "uptime": 81,
+    "last_checked": "8 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "58.186.221.102",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 243,
+    "download_speed": 450,
+    "uptime": 81,
+    "last_checked": "25 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.114.193.255",
+    "port": 3128,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 331,
+    "download_speed": 836,
+    "uptime": 81,
+    "last_checked": "26 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.72.244.228",
+    "port": 8080,
+    "protocols": [
+      "HTTP",
+      "HTTPS"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 343,
+    "download_speed": 339,
+    "uptime": 81,
+    "last_checked": "30 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "183.80.130.9",
+    "port": 4145,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 481,
+    "download_speed": 434,
+    "uptime": 81,
+    "last_checked": "5 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.252.131.168",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 487,
+    "download_speed": 457,
+    "uptime": 81,
+    "last_checked": "4 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "117.1.209.15",
+    "port": 1063,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 532,
+    "download_speed": 885,
+    "uptime": 81,
+    "last_checked": "21 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "210.245.52.136",
+    "port": 2080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 562,
+    "download_speed": 284,
+    "uptime": 81,
+    "last_checked": "6 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "115.78.135.4",
+    "port": 3334,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 608,
+    "download_speed": 271,
+    "uptime": 81,
+    "last_checked": "23 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "115.77.59.72",
+    "port": 8080,
+    "protocols": [
+      "HTTP",
+      "HTTPS"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 650,
+    "download_speed": 793,
+    "uptime": 81,
+    "last_checked": "11 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.233.24.44",
+    "port": 5000,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 665,
+    "download_speed": 47,
+    "uptime": 81,
+    "last_checked": "26 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "222.255.214.218",
+    "port": 40001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 668,
+    "download_speed": 607,
+    "uptime": 81,
+    "last_checked": "23 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.112.52.66",
+    "port": 20001,
+    "protocols": [
+      "SOCKS4",
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 172,
+    "download_speed": 474,
+    "uptime": 80,
+    "last_checked": "1 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.253.90.204",
+    "port": 1031,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 351,
+    "download_speed": 279,
+    "uptime": 80,
+    "last_checked": "3 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.68.168.4",
+    "port": 1080,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 351,
+    "download_speed": 182,
+    "uptime": 80,
+    "last_checked": "14 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.233.87.227",
+    "port": 5005,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 589,
+    "download_speed": 631,
+    "uptime": 80,
+    "last_checked": "13 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.247.97.206",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 684,
+    "download_speed": 1140,
+    "uptime": 80,
+    "last_checked": "4 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.114.69.0",
+    "port": 20001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 715,
+    "download_speed": 1040,
+    "uptime": 80,
+    "last_checked": "18 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.116.10.198",
+    "port": 514,
+    "protocols": [
+      "HTTP",
+      "HTTPS"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 34,
+    "download_speed": 398,
+    "uptime": 79,
+    "last_checked": "6 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "14.241.120.197",
+    "port": 32650,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 177,
+    "download_speed": 508,
+    "uptime": 79,
+    "last_checked": "10 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.241.21.204",
+    "port": 35888,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 239,
+    "download_speed": 48,
+    "uptime": 79,
+    "last_checked": "25 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.67.54.178",
+    "port": 80,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 242,
+    "download_speed": 1074,
+    "uptime": 79,
+    "last_checked": "19 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.65.114.229",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 291,
+    "download_speed": 1064,
+    "uptime": 79,
+    "last_checked": "23 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.101.1.175",
+    "port": 1111,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 326,
+    "download_speed": 942,
+    "uptime": 79,
+    "last_checked": "23 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.67.54.178",
+    "port": 8080,
+    "protocols": [
+      "HTTP",
+      "HTTPS"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 370,
+    "download_speed": 800,
+    "uptime": 79,
+    "last_checked": "16 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.101.14.169",
+    "port": 1069,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 475,
+    "download_speed": 214,
+    "uptime": 79,
+    "last_checked": "15 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.114.2.214",
+    "port": 20001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 543,
+    "download_speed": 304,
+    "uptime": 79,
+    "last_checked": "8 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.106.111.202",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 718,
+    "download_speed": 97,
+    "uptime": 79,
+    "last_checked": "26 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.104.251.199",
+    "port": 1030,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 31,
+    "download_speed": 989,
+    "uptime": 78,
+    "last_checked": "20 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "113.161.93.174",
+    "port": 6008,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 31,
+    "download_speed": 971,
+    "uptime": 78,
+    "last_checked": "11 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.69.68.185",
+    "port": 1033,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 124,
+    "download_speed": 187,
+    "uptime": 78,
+    "last_checked": "11 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "103.182.22.224",
+    "port": 9000,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 242,
+    "download_speed": 186,
+    "uptime": 78,
+    "last_checked": "18 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "118.69.176.235",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 345,
+    "download_speed": 80,
+    "uptime": 78,
+    "last_checked": "29 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.112.14.245",
+    "port": 1111,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 377,
+    "download_speed": 336,
+    "uptime": 78,
+    "last_checked": "14 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.245.71.144",
+    "port": 1037,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 493,
+    "download_speed": 920,
+    "uptime": 78,
+    "last_checked": "19 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.104.152.58",
+    "port": 1044,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 510,
+    "download_speed": 928,
+    "uptime": 78,
+    "last_checked": "3 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "58.187.44.85",
+    "port": 1069,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 553,
+    "download_speed": 827,
+    "uptime": 78,
+    "last_checked": "4 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.232.0.19",
+    "port": 5000,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 559,
+    "download_speed": 439,
+    "uptime": 78,
+    "last_checked": "18 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "118.70.13.38",
+    "port": 41857,
+    "protocols": [
+      "HTTP",
+      "HTTPS"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 697,
+    "download_speed": 690,
+    "uptime": 78,
+    "last_checked": "13 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.115.72.145",
+    "port": 1032,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 725,
+    "download_speed": 1118,
+    "uptime": 78,
+    "last_checked": "1 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.114.56.44",
+    "port": 20001,
+    "protocols": [
+      "SOCKS4",
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 59,
+    "download_speed": 730,
+    "uptime": 77,
+    "last_checked": "19 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.114.69.219",
+    "port": 20001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 171,
+    "download_speed": 856,
+    "uptime": 77,
+    "last_checked": "8 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.114.2.201",
+    "port": 20001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 225,
+    "download_speed": 258,
+    "uptime": 77,
+    "last_checked": "25 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.72.80.238",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 367,
+    "download_speed": 1127,
+    "uptime": 77,
+    "last_checked": "18 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "113.160.154.23",
+    "port": 8080,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 446,
+    "download_speed": 800,
+    "uptime": 77,
+    "last_checked": "10 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "118.71.88.86",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 460,
+    "download_speed": 1161,
+    "uptime": 77,
+    "last_checked": "12 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "14.225.205.152",
+    "port": 1081,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 505,
+    "download_speed": 296,
+    "uptime": 77,
+    "last_checked": "19 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "118.69.32.171",
+    "port": 8080,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 562,
+    "download_speed": 910,
+    "uptime": 77,
+    "last_checked": "30 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "123.25.5.102",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 642,
+    "download_speed": 355,
+    "uptime": 77,
+    "last_checked": "14 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.247.107.28",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 694,
+    "download_speed": 931,
+    "uptime": 77,
+    "last_checked": "2 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "183.80.216.50",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 725,
+    "download_speed": 1124,
+    "uptime": 77,
+    "last_checked": "12 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.105.72.146",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 730,
+    "download_speed": 777,
+    "uptime": 77,
+    "last_checked": "4 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "118.71.99.233",
+    "port": 5678,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 63,
+    "download_speed": 495,
+    "uptime": 76,
+    "last_checked": "14 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "103.161.113.42",
+    "port": 8889,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 105,
+    "download_speed": 450,
+    "uptime": 76,
+    "last_checked": "8 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "113.176.131.113",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 171,
+    "download_speed": 981,
+    "uptime": 76,
+    "last_checked": "13 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "58.186.169.160",
+    "port": 1081,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 220,
+    "download_speed": 119,
+    "uptime": 76,
+    "last_checked": "23 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.101.13.111",
+    "port": 20005,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 251,
+    "download_speed": 638,
+    "uptime": 76,
+    "last_checked": "20 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "118.71.78.233",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 404,
+    "download_speed": 117,
+    "uptime": 76,
+    "last_checked": "6 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.76.195.102",
+    "port": 1080,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 408,
+    "download_speed": 537,
+    "uptime": 76,
+    "last_checked": "25 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.69.70.18",
+    "port": 1068,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 458,
+    "download_speed": 78,
+    "uptime": 76,
+    "last_checked": "28 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "183.81.51.219",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 476,
+    "download_speed": 320,
+    "uptime": 76,
+    "last_checked": "17 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "103.182.22.48",
+    "port": 9000,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 490,
+    "download_speed": 1002,
+    "uptime": 76,
+    "last_checked": "15 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "115.74.200.4",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 521,
+    "download_speed": 1122,
+    "uptime": 76,
+    "last_checked": "16 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "58.187.44.103",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 585,
+    "download_speed": 1188,
+    "uptime": 76,
+    "last_checked": "23 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.74.13.219",
+    "port": 5001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 723,
+    "download_speed": 1062,
+    "uptime": 76,
+    "last_checked": "10 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.114.2.222",
+    "port": 20001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 31,
+    "download_speed": 1062,
+    "uptime": 75,
+    "last_checked": "5 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.237.28.156",
+    "port": 10001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 37,
+    "download_speed": 429,
+    "uptime": 75,
+    "last_checked": "28 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "118.70.211.121",
+    "port": 60606,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 76,
+    "download_speed": 790,
+    "uptime": 75,
+    "last_checked": "7 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "115.79.230.97",
+    "port": 5001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 108,
+    "download_speed": 980,
+    "uptime": 75,
+    "last_checked": "1 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "160.30.204.24",
+    "port": 20012,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 122,
+    "download_speed": 180,
+    "uptime": 75,
+    "last_checked": "18 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "103.190.120.79",
+    "port": 10000,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 143,
+    "download_speed": 419,
+    "uptime": 75,
+    "last_checked": "16 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.104.251.199",
+    "port": 1070,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 339,
+    "download_speed": 976,
+    "uptime": 75,
+    "last_checked": "13 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.112.52.24",
+    "port": 20001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 383,
+    "download_speed": 929,
+    "uptime": 75,
+    "last_checked": "24 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.248.252.228",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 440,
+    "download_speed": 342,
+    "uptime": 75,
+    "last_checked": "2 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "115.79.238.74",
+    "port": 5001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 508,
+    "download_speed": 991,
+    "uptime": 75,
+    "last_checked": "18 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.241.15.131",
+    "port": 56735,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 510,
+    "download_speed": 518,
+    "uptime": 75,
+    "last_checked": "6 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "115.74.155.156",
+    "port": 1080,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 553,
+    "download_speed": 248,
+    "uptime": 75,
+    "last_checked": "21 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.241.0.216",
+    "port": 49421,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 582,
+    "download_speed": 1176,
+    "uptime": 75,
+    "last_checked": "1 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.74.13.255",
+    "port": 5000,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 604,
+    "download_speed": 541,
+    "uptime": 75,
+    "last_checked": "23 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.242.14.54",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 626,
+    "download_speed": 147,
+    "uptime": 75,
+    "last_checked": "21 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.241.21.204",
+    "port": 37637,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 648,
+    "download_speed": 327,
+    "uptime": 75,
+    "last_checked": "20 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "180.93.202.93",
+    "port": 2222,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 697,
+    "download_speed": 1066,
+    "uptime": 75,
+    "last_checked": "9 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "103.182.22.179",
+    "port": 9000,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 728,
+    "download_speed": 825,
+    "uptime": 75,
+    "last_checked": "12 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.254.218.59",
+    "port": 1080,
+    "protocols": [
+      "HTTP",
+      "SOCKS4"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 746,
+    "download_speed": 355,
+    "uptime": 75,
+    "last_checked": "29 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.114.56.76",
+    "port": 20001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 114,
+    "download_speed": 1049,
+    "uptime": 74,
+    "last_checked": "13 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.112.52.60",
+    "port": 20001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 400,
+    "download_speed": 1046,
+    "uptime": 74,
+    "last_checked": "9 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.116.226.92",
+    "port": 8080,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 498,
+    "download_speed": 967,
+    "uptime": 74,
+    "last_checked": "26 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "14.241.242.177",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 499,
+    "download_speed": 534,
+    "uptime": 74,
+    "last_checked": "28 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.104.52.59",
+    "port": 1096,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 526,
+    "download_speed": 489,
+    "uptime": 74,
+    "last_checked": "9 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.114.45.64",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 695,
+    "download_speed": 573,
+    "uptime": 74,
+    "last_checked": "1 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "163.61.182.80",
+    "port": 8082,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 723,
+    "download_speed": 120,
+    "uptime": 74,
+    "last_checked": "7 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.77.225.193",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 733,
+    "download_speed": 903,
+    "uptime": 74,
+    "last_checked": "19 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.114.62.147",
+    "port": 20001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 71,
+    "download_speed": 910,
+    "uptime": 73,
+    "last_checked": "5 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.72.122.228",
+    "port": 51067,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 116,
+    "download_speed": 1073,
+    "uptime": 73,
+    "last_checked": "2 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.253.93.203",
+    "port": 1088,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 218,
+    "download_speed": 117,
+    "uptime": 73,
+    "last_checked": "12 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.101.13.88",
+    "port": 20005,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 223,
+    "download_speed": 748,
+    "uptime": 73,
+    "last_checked": "18 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "125.234.94.211",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 338,
+    "download_speed": 637,
+    "uptime": 73,
+    "last_checked": "30 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.77.234.170",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 442,
+    "download_speed": 965,
+    "uptime": 73,
+    "last_checked": "1 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.72.224.29",
+    "port": 1080,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 681,
+    "download_speed": 441,
+    "uptime": 73,
+    "last_checked": "23 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.76.223.224",
+    "port": 5000,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 683,
+    "download_speed": 95,
+    "uptime": 73,
+    "last_checked": "21 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.100.222.79",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 757,
+    "download_speed": 999,
+    "uptime": 73,
+    "last_checked": "30 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.115.12.60",
+    "port": 20001,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 30,
+    "download_speed": 1036,
+    "uptime": 72,
+    "last_checked": "17 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.245.71.144",
+    "port": 1091,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 172,
+    "download_speed": 613,
+    "uptime": 72,
+    "last_checked": "19 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "160.22.17.4",
+    "port": 9988,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 228,
+    "download_speed": 80,
+    "uptime": 72,
+    "last_checked": "18 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "14.225.68.207",
+    "port": 1337,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 400,
+    "download_speed": 103,
+    "uptime": 72,
+    "last_checked": "26 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "116.101.146.94",
+    "port": 19243,
+    "protocols": [
+      "SOCKS5"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 542,
+    "download_speed": 551,
+    "uptime": 72,
+    "last_checked": "8 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "27.73.165.222",
+    "port": 50001,
+    "protocols": [
+      "HTTP"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 612,
+    "download_speed": 800,
+    "uptime": 72,
+    "last_checked": "19 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "171.248.217.155",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Ẩn danh cao",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 685,
+    "download_speed": 59,
+    "uptime": 72,
+    "last_checked": "18 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "101.96.117.169",
+    "port": 1080,
+    "protocols": [
+      "SOCKS4"
+    ],
+    "anonymity": "Minh bạch",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 772,
+    "download_speed": 1079,
+    "uptime": 72,
+    "last_checked": "26 min",
+    "is_working": true
+  },
+  {
+    "ip_address": "42.114.62.76",
+    "port": 20001,
+    "protocols": [
+      "SOCKS4",
+      "SOCKS5"
+    ],
+    "anonymity": "Ẩn danh",
+    "country": "Việt Nam",
+    "country_code": "VN",
+    "latency": 778,
+    "download_speed": 681,
+    "uptime": 72,
+    "last_checked": "22 min",
+    "is_working": true
+  }
+]

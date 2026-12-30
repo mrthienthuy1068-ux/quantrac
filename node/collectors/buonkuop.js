@@ -3,8 +3,10 @@
 const config = require("../config");
 const { nowUtcIso, setStationProfiles, upsertReadings, upsertStations } = require("../db");
 const { VN_OFFSET_MS, nowLocalParts } = require("../util");
+const { fetchTextWithFailover } = require("./buonkuop-proxy");
 
 const SOURCE = "buonkuop";
+const CARD_TITLE_RE = /<h5[^>]*class="[^"]*card-title[^"]*"[^>]*>/i;
 
 const COLUMNS = {
   MNH: ["water_level_m", "Mực nước hồ", "m"],
@@ -30,30 +32,12 @@ function pad4(n) {
   return String(n).padStart(4, "0");
 }
 
-async function defaultFetchText(url, { timeout = 60_000, attempts = 3, sleepFn = sleep } = {}) {
-  let last = null;
-  for (let i = 0; i < attempts; i++) {
-    try {
-      const response = await fetch(url, {
-        redirect: "follow",
-        signal: AbortSignal.timeout(timeout),
-        headers: {
-          "User-Agent": config.HTTP_UA,
-          "Accept-Language": "vi,en",
-        },
-      });
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status} ${response.statusText}`);
-      }
-      return await response.text();
-    } catch (err) {
-      last = err;
-      if (i + 1 < attempts) {
-        await sleepFn(2000 * (i + 1));
-      }
-    }
-  }
-  throw new Error(`GET ${url} thất bại: ${last?.message || last}`);
+function hasStationBlocks(html) {
+  return CARD_TITLE_RE.test(String(html || ""));
+}
+
+async function defaultFetchText(url, opts = {}) {
+  return await fetchTextWithFailover(url, opts);
 }
 
 function cleanHtml(fragment) {
@@ -153,7 +137,10 @@ async function collect(conn, opts = {}) {
   const { now = new Date(), runId = null, fetchText = defaultFetchText } = opts;
   const collected = nowUtcIso();
   const currentHour = nowLocalParts(now).hourStr;
-  const html = await fetchText(config.BUONKUOP_URL);
+  const html =
+    fetchText === defaultFetchText
+      ? await defaultFetchText(config.BUONKUOP_URL, { conn, validate: hasStationBlocks })
+      : await fetchText(config.BUONKUOP_URL);
 
   const blocks = html.split(/<h5[^>]*class="[^"]*card-title[^"]*"[^>]*>/i).slice(1);
   if (blocks.length === 0) {
@@ -276,6 +263,7 @@ module.exports = {
   SOURCE,
   COLUMNS,
   defaultFetchText,
+  hasStationBlocks,
   cleanHtml,
   parseNum,
   parseTs,

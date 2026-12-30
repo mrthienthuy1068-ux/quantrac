@@ -93,6 +93,9 @@ Bản Node.js hỗ trợ từ phiên bản 20. Nên dùng **Node.js 22.13 trở 
 | `QUANTRAC_HOST` | `0.0.0.0` | Địa chỉ lắng nghe. Dùng `127.0.0.1` để giới hạn truy cập trên máy cục bộ |
 | `QUANTRAC_USER` | *(trống)* | Tên đăng nhập HTTP Basic Auth (nên đặt cùng `QUANTRAC_PASS` khi mở công khai) |
 | `QUANTRAC_PASS` | *(trống)* | Mật khẩu HTTP Basic Auth |
+| `BUONKUOP_URL` | `https://buonkuop.vn:2016/pclb/quantrac.aspx` | Địa chỉ trang nguồn Buôn Kuốp |
+| `BUONKUOP_PROXY` | *(trống)* | Một hoặc nhiều proxy ưu tiên cho Buôn Kuốp (phân cách bằng dấu phẩy hoặc xuống dòng; hỗ trợ `http://`, `https://`, `socks5://`, `socks5h://`, `socks4://`, `socks4a://`) |
+| `BUONKUOP_PROXY_FILE` | `app/buonkuop-proxies.json` | Tệp danh sách proxy dự phòng (JSON hoặc văn bản). Đặt `off`, `none`, `false`, `0` hoặc chuỗi rỗng để tắt |
 | `VGTB_CONFIG` | `api` | Đọc trực tiếp từ VGTB. Đặt chuỗi rỗng để tắt hoặc nhập đường dẫn tệp JSON |
 | `VGTB_USERNAME` / `VGTB_PASSWORD` | *(trống)* | Tài khoản dự phòng khi API dữ liệu yêu cầu đăng nhập (HTTP 401) |
 | `VGTB_TOKEN` | *(trống)* | Bearer token tùy chọn, được gửi từ yêu cầu đầu tiên nếu đã đặt |
@@ -106,6 +109,8 @@ Bản Node.js hỗ trợ từ phiên bản 20. Nên dùng **Node.js 22.13 trở 
 | `QUANTRAC_RETENTION_DAYS` | `0` | Số ngày giữ dữ liệu (`0` = giữ mãi) |
 
 ### 3. Chạy Node.js trên máy cá nhân
+
+*(Lưu ý về Buôn Kuốp:)* Khi triển khai ngoài Việt Nam (ví dụ BotKeep Cloud), máy chủ `buonkuop.vn:2016` có thể chặn IP quốc tế. Dự án kèm sẵn [app/buonkuop-proxies.json](app/buonkuop-proxies.json) để tự động chuyển sang proxy Việt Nam khi kết nối trực tiếp thất bại (dùng chung cho cả Node.js và Python). Các proxy miễn phí có thể hết hạn hoặc thay đổi theo thời gian; để ổn định hơn, hãy thay tệp này hoặc đặt `BUONKUOP_PROXY` trỏ tới proxy Việt Nam của riêng bạn. Đặt `BUONKUOP_PROXY_FILE=off` để tắt danh sách proxy dự phòng. Thông tin đăng nhập trong URL proxy luôn được che trong log và không lưu vào cơ sở dữ liệu.
 
 Nếu đã tải kho về `~/quantrac`, hãy bỏ qua dòng `git clone`.
 

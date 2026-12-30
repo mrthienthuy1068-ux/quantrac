@@ -3,6 +3,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const BASE_DIR = path.resolve(__dirname, "..");
+const DEFAULT_BUONKUOP_URL = "https://buonkuop.vn:2016/pclb/quantrac.aspx";
+const DEFAULT_BUONKUOP_PROXY_FILE = path.join(BASE_DIR, "app", "buonkuop-proxies.json");
 const envFile = path.join(BASE_DIR, ".env");
 if (typeof process.loadEnvFile === "function" && fs.existsSync(envFile)) {
   process.loadEnvFile(envFile);
@@ -14,6 +16,9 @@ const overrides = {
   EXCEL_DIR: undefined,
   EXPORT_DIR: undefined,
   VRAIN_PROVINCE_FILTER: undefined,
+  BUONKUOP_URL: undefined,
+  BUONKUOP_PROXY: undefined,
+  BUONKUOP_PROXY_FILE: undefined,
   WEB_HOST: undefined,
   WEB_PORT: undefined,
   WEB_USER: undefined,
@@ -40,7 +45,37 @@ const config = {
   VRAIN_CITY_URL: "https://data.vrain.vn/public/current/{city_id}.json",
   VRAIN_REFERER: "https://www.vrain.vn/",
 
-  BUONKUOP_URL: "https://buonkuop.vn:2016/pclb/quantrac.aspx",
+  get BUONKUOP_URL() {
+    if (overrides.BUONKUOP_URL !== undefined) return overrides.BUONKUOP_URL;
+    return process.env.BUONKUOP_URL?.trim() || DEFAULT_BUONKUOP_URL;
+  },
+  set BUONKUOP_URL(value) {
+    overrides.BUONKUOP_URL = value;
+  },
+
+  get BUONKUOP_PROXY() {
+    if (overrides.BUONKUOP_PROXY !== undefined) return overrides.BUONKUOP_PROXY;
+    return String(process.env.BUONKUOP_PROXY || "")
+      .split(/[,\n]+/)
+      .map((x) => x.trim())
+      .filter(Boolean);
+  },
+  set BUONKUOP_PROXY(value) {
+    overrides.BUONKUOP_PROXY = value;
+  },
+
+  get BUONKUOP_PROXY_FILE() {
+    if (overrides.BUONKUOP_PROXY_FILE !== undefined) return overrides.BUONKUOP_PROXY_FILE;
+    if (process.env.BUONKUOP_PROXY_FILE !== undefined) {
+      const val = String(process.env.BUONKUOP_PROXY_FILE).trim();
+      if (!val || /^(off|none|false|0)$/i.test(val)) return "";
+      return path.resolve(BASE_DIR, val);
+    }
+    return fs.existsSync(DEFAULT_BUONKUOP_PROXY_FILE) ? DEFAULT_BUONKUOP_PROXY_FILE : "";
+  },
+  set BUONKUOP_PROXY_FILE(value) {
+    overrides.BUONKUOP_PROXY_FILE = value;
+  },
 
   get DATA_DIR() {
     if (overrides.DATA_DIR !== undefined) return overrides.DATA_DIR;

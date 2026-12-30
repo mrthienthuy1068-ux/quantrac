@@ -93,6 +93,9 @@ The app listens on `0.0.0.0` by default. It checks the port variables from left 
 | `QUANTRAC_HOST` | `0.0.0.0` | Listen address. Use `127.0.0.1` to restrict access to the local machine |
 | `QUANTRAC_USER` | *unset* | HTTP Basic username. Set together with `QUANTRAC_PASS` |
 | `QUANTRAC_PASS` | *unset* | HTTP Basic password |
+| `BUONKUOP_URL` | `https://buonkuop.vn:2016/pclb/quantrac.aspx` | Buôn Kuốp source URL |
+| `BUONKUOP_PROXY` | *unset* | One or more preferred proxies for Buôn Kuốp (comma- or newline-separated; supports `http://`, `https://`, `socks5://`, `socks5h://`, `socks4://`, `socks4a://`) |
+| `BUONKUOP_PROXY_FILE` | `app/buonkuop-proxies.json` | Fallback proxy list file (JSON or plain text). Set to `off`, `none`, `false`, `0`, or an empty string to disable |
 | `VGTB_CONFIG` | `api` | Read VGTB directly. Set an empty string to disable scheduled VGTB collection or supply the path to a JSON file |
 | `VGTB_USERNAME` / `VGTB_PASSWORD` | *unset* | Fallback credentials when the data API requires authentication (HTTP 401) |
 | `VGTB_TOKEN` | *unset* | Optional bearer token sent with the first request and subsequent requests |
@@ -106,6 +109,8 @@ The app listens on `0.0.0.0` by default. It checks the port variables from left 
 | `QUANTRAC_RETENTION_DAYS` | `0` | Days to retain readings. Set `0` to keep them indefinitely |
 
 ### 3. Run Node.js locally
+
+*Buôn Kuốp proxy note:* When deployed outside Vietnam (such as BotKeep Cloud), `buonkuop.vn:2016` may block overseas IPs. The repository bundles [app/buonkuop-proxies.json](app/buonkuop-proxies.json) for automatic Vietnam proxy failover whenever direct access fails (shared by both Node.js and Python). Free proxies rotate and expire over time; for stable operation, replace that file or set `BUONKUOP_PROXY` to your own Vietnam proxy. Set `BUONKUOP_PROXY_FILE=off` to disable the fallback proxy file. Credentials in proxy URLs are masked in logs and errors and are never saved to SQLite.
 
 Skip the `git clone` line if you already have the repository at `~/quantrac`.
 
