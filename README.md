@@ -96,13 +96,14 @@ Bản Node.js hỗ trợ từ phiên bản 20. Nên dùng **Node.js 22.13 trở 
 | `BUONKUOP_URL` | `https://buonkuop.vn:2016/pclb/quantrac.aspx` | Địa chỉ trang nguồn Buôn Kuốp |
 | `BUONKUOP_PROXY` | *(trống)* | Một hoặc nhiều proxy ưu tiên cho Buôn Kuốp (phân cách bằng dấu phẩy hoặc xuống dòng; hỗ trợ `http://`, `https://`, `socks5://`, `socks5h://`, `socks4://`, `socks4a://`) |
 | `BUONKUOP_PROXY_FILE` | `app/buonkuop-proxies.json` | Tệp danh sách proxy dự phòng (JSON hoặc văn bản). Đặt `off`, `none`, `false`, `0` hoặc chuỗi rỗng để tắt |
+| `BUONKUOP_PROXY_AUTO_REFRESH` | `true` | Tự tìm thêm danh sách proxy Việt Nam trực tuyến (ProxyScrape / GeoNode) khi toàn bộ proxy trong tệp đều thất bại |
 | `VGTB_CONFIG` | `api` | Đọc trực tiếp từ VGTB. Đặt chuỗi rỗng để tắt hoặc nhập đường dẫn tệp JSON |
 | `VGTB_USERNAME` / `VGTB_PASSWORD` | *(trống)* | Tài khoản dự phòng khi API dữ liệu yêu cầu đăng nhập (HTTP 401) |
 | `VGTB_TOKEN` | *(trống)* | Bearer token tùy chọn, được gửi từ yêu cầu đầu tiên nếu đã đặt |
 | `VRAIN_PROVINCE_FILTER` | *(trống)* | Lọc tỉnh Vrain, phân cách bằng dấu phẩy (ví dụ `Đắk Lắk,Đắk Nông`) |
 | `QUANTRAC_DATA` | `./data` | Thư mục lưu `quantrac.db`, `excel/` và `exports/` |
 | `QUANTRAC_SCHEDULER` | `true` | Đặt `false` để tắt lịch tự động và lượt thu thập lúc khởi động |
-| `QUANTRAC_COLLECT_ON_START` | `if-empty` | Chọn `if-empty` (chưa có số đo), `true` (luôn chạy) hoặc `false` (không chạy) |
+| `QUANTRAC_COLLECT_ON_START` | `if-empty` | Chọn `if-empty` (chưa có số đo hoặc tự thử lại nguồn đang thiếu/lỗi sau khi khởi động lại), `true` (luôn chạy) hoặc `false` (không chạy) |
 | `QUANTRAC_COLLECT_CRON` | `5 * * * *` | Lịch cron thu thập theo giờ Việt Nam (`Asia/Ho_Chi_Minh`) |
 | `QUANTRAC_DAILY_EXPORT` | `true` | Bật/tắt tự xuất Excel ngày hôm qua vào `data/excel/` |
 | `QUANTRAC_EXPORT_CRON` | `15 0 * * *` | Lịch cron xuất Excel hàng ngày (`00:15` giờ Việt Nam) |
@@ -110,7 +111,7 @@ Bản Node.js hỗ trợ từ phiên bản 20. Nên dùng **Node.js 22.13 trở 
 
 ### 3. Chạy Node.js trên máy cá nhân
 
-*(Lưu ý về Buôn Kuốp:)* Khi triển khai ngoài Việt Nam (ví dụ BotKeep Cloud), máy chủ `buonkuop.vn:2016` có thể chặn IP quốc tế. Dự án kèm sẵn [app/buonkuop-proxies.json](app/buonkuop-proxies.json) để tự động chuyển sang proxy Việt Nam khi kết nối trực tiếp thất bại (dùng chung cho cả Node.js và Python). Các proxy miễn phí có thể hết hạn hoặc thay đổi theo thời gian; để ổn định hơn, hãy thay tệp này hoặc đặt `BUONKUOP_PROXY` trỏ tới proxy Việt Nam của riêng bạn. Đặt `BUONKUOP_PROXY_FILE=off` để tắt danh sách proxy dự phòng. Thông tin đăng nhập trong URL proxy luôn được che trong log và không lưu vào cơ sở dữ liệu.
+*(Lưu ý về Buôn Kuốp:)* Khi triển khai ngoài Việt Nam (ví dụ BotKeep Cloud), máy chủ `buonkuop.vn:2016` có thể chặn IP quốc tế. Dự án kèm sẵn [app/buonkuop-proxies.json](app/buonkuop-proxies.json) để tự động chuyển sang proxy Việt Nam khi kết nối trực tiếp thất bại (dùng chung cho cả Node.js và Python). Nếu toàn bộ proxy trong tệp đều thất bại và `BUONKUOP_PROXY_AUTO_REFRESH=true`, ứng dụng sẽ tự lấy thêm proxy Việt Nam trực tuyến từ ProxyScrape / GeoNode làm phương án dự phòng cuối. Các proxy miễn phí có thể hết hạn hoặc thay đổi theo thời gian; để ổn định hơn, hãy thay tệp này hoặc đặt `BUONKUOP_PROXY` trỏ tới proxy Việt Nam của riêng bạn. Đặt `BUONKUOP_PROXY_FILE=off` để tắt danh sách proxy dự phòng. Thông tin đăng nhập trong URL proxy luôn được che trong log và không lưu vào cơ sở dữ liệu.
 
 Nếu đã tải kho về `~/quantrac`, hãy bỏ qua dòng `git clone`.
 

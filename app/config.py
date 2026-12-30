@@ -39,16 +39,29 @@ def _resolve_proxy_file_env(raw):
     return str(p if p.is_absolute() else (BASE_DIR / p).resolve())
 
 
+def _parse_bool_env(raw, default):
+    if raw is None or not str(raw).strip():
+        return default
+    val = str(raw).strip().lower()
+    if val in ("1", "true", "yes", "on"):
+        return True
+    if val in ("0", "false", "no", "off"):
+        return False
+    return default
+
+
 BUONKUOP_URL = os.environ.get("BUONKUOP_URL", "").strip() or DEFAULT_BUONKUOP_URL
 BUONKUOP_PROXY = _parse_proxy_env(os.environ.get("BUONKUOP_PROXY", ""))
 if "BUONKUOP_PROXY_FILE" in os.environ:
     BUONKUOP_PROXY_FILE = _resolve_proxy_file_env(os.environ.get("BUONKUOP_PROXY_FILE", ""))
 else:
     BUONKUOP_PROXY_FILE = str(DEFAULT_BUONKUOP_PROXY_FILE) if DEFAULT_BUONKUOP_PROXY_FILE.exists() else ""
+BUONKUOP_PROXY_AUTO_REFRESH = _parse_bool_env(os.environ.get("BUONKUOP_PROXY_AUTO_REFRESH"), True)
 
 _INIT_BUONKUOP_URL = BUONKUOP_URL
 _INIT_BUONKUOP_PROXY = list(BUONKUOP_PROXY)
 _INIT_BUONKUOP_PROXY_FILE = BUONKUOP_PROXY_FILE
+_INIT_BUONKUOP_PROXY_AUTO_REFRESH = BUONKUOP_PROXY_AUTO_REFRESH
 
 
 def get_buonkuop_url():
@@ -69,6 +82,12 @@ def get_buonkuop_proxy_file():
     if "BUONKUOP_PROXY_FILE" in os.environ:
         return _resolve_proxy_file_env(os.environ.get("BUONKUOP_PROXY_FILE", ""))
     return str(DEFAULT_BUONKUOP_PROXY_FILE) if DEFAULT_BUONKUOP_PROXY_FILE.exists() else ""
+
+
+def get_buonkuop_proxy_auto_refresh():
+    if BUONKUOP_PROXY_AUTO_REFRESH != _INIT_BUONKUOP_PROXY_AUTO_REFRESH:
+        return bool(BUONKUOP_PROXY_AUTO_REFRESH)
+    return _parse_bool_env(os.environ.get("BUONKUOP_PROXY_AUTO_REFRESH"), True)
 
 VGTB_CONFIG = os.environ.get("VGTB_CONFIG", "api")
 

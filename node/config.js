@@ -19,6 +19,7 @@ const overrides = {
   BUONKUOP_URL: undefined,
   BUONKUOP_PROXY: undefined,
   BUONKUOP_PROXY_FILE: undefined,
+  BUONKUOP_PROXY_AUTO_REFRESH: undefined,
   WEB_HOST: undefined,
   WEB_PORT: undefined,
   WEB_USER: undefined,
@@ -75,6 +76,14 @@ const config = {
   },
   set BUONKUOP_PROXY_FILE(value) {
     overrides.BUONKUOP_PROXY_FILE = value;
+  },
+
+  get BUONKUOP_PROXY_AUTO_REFRESH() {
+    if (overrides.BUONKUOP_PROXY_AUTO_REFRESH !== undefined) return overrides.BUONKUOP_PROXY_AUTO_REFRESH;
+    return parseBool(process.env.BUONKUOP_PROXY_AUTO_REFRESH, true);
+  },
+  set BUONKUOP_PROXY_AUTO_REFRESH(value) {
+    overrides.BUONKUOP_PROXY_AUTO_REFRESH = value;
   },
 
   get DATA_DIR() {

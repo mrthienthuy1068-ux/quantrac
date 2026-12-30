@@ -9,7 +9,7 @@ const ExcelJS = require("exceljs");
 const config = require("../../node/config");
 const db = require("../../node/db");
 const { createApp } = require("../../node/web");
-const { hasAnyReadings, startScheduler } = require("../../node/scheduler");
+const { hasAnyReadings, cleanupInterruptedRuns, missingOrFailedSources, startScheduler } = require("../../node/scheduler");
 const { hourStr, todayLocal } = require("../../node/util");
 const { createTempContext } = require("./helpers");
 
@@ -479,6 +479,57 @@ test("scheduler detects empty DB and respects disabled mode", () => {
   } finally {
     if (prevSched === undefined) delete process.env.QUANTRAC_SCHEDULER;
     else process.env.QUANTRAC_SCHEDULER = prevSched;
+    ctx.cleanup();
+  }
+});
+
+test("scheduler cleans up interrupted runs and retries missing or failed sources on startup", async () => {
+  const ctx = createTempContext();
+  const prevSched = process.env.QUANTRAC_SCHEDULER;
+  const prevOnStart = process.env.QUANTRAC_COLLECT_ON_START;
+  const prevVgtb = process.env.VGTB_CONFIG;
+  const dbPath = path.join(ctx.tmpDir, "quantrac.db");
+  try {
+    db.upsertReadings(ctx.conn, [
+      { source: "vrain", station: "Alpha", ts: "2026-12-07 08:00", metric: "rain_mm", value: 1, value_text: null },
+    ]);
+    db.logRun(ctx.conn, "vrain", "ok", 1, "1 dòng thay đổi", "2026-12-07T01:00:00Z", "2026-12-07T01:00:01Z");
+    const stuckId = db.logRun(ctx.conn, "buonkuop", "running", 0, "", "2026-12-07T01:00:00Z", null);
+
+    process.env.QUANTRAC_SCHEDULER = "true";
+    process.env.QUANTRAC_COLLECT_ON_START = "if-empty";
+    process.env.VGTB_CONFIG = "";
+
+    const calls = [];
+    const sched = startScheduler({
+      dbPath,
+      runCollect: async (opts) => {
+        calls.push(opts);
+        return [];
+      },
+      runExport: async () => {},
+    });
+    try {
+      const stuck = ctx.conn.get("SELECT status, finished_at, message FROM runs WHERE id=?", stuckId);
+      assert.equal(stuck.status, "error");
+      assert.ok(stuck.finished_at);
+      assert.match(stuck.message, /khởi động lại/i);
+
+      assert.deepEqual(missingOrFailedSources(dbPath), ["buonkuop"]);
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(calls.length, 1);
+      assert.deepEqual(calls[0].sources, ["buonkuop"]);
+      assert.equal(cleanupInterruptedRuns(dbPath), 0);
+    } finally {
+      sched.stop();
+    }
+  } finally {
+    if (prevSched === undefined) delete process.env.QUANTRAC_SCHEDULER;
+    else process.env.QUANTRAC_SCHEDULER = prevSched;
+    if (prevOnStart === undefined) delete process.env.QUANTRAC_COLLECT_ON_START;
+    else process.env.QUANTRAC_COLLECT_ON_START = prevOnStart;
+    if (prevVgtb === undefined) delete process.env.VGTB_CONFIG;
+    else process.env.VGTB_CONFIG = prevVgtb;
     ctx.cleanup();
   }
 });

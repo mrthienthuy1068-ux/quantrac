@@ -119,8 +119,8 @@ def test_parse_proxy_list_text_filters_ranks_and_deduplicates():
     assert buonkuop_proxy.parse_proxy_list_text(raw_json) == [
         "http://5.5.5.5:8080",
         "http://4.4.4.4:8080",
-        "http://3.3.3.3:8080",
         "socks5h://2.2.2.2:1080",
+        "http://3.3.3.3:8080",
         "socks4a://1.1.1.1:1080",
         "http://6.6.6.6:8080",
     ]
@@ -347,6 +347,7 @@ def test_failover_rejects_invalid_html_caches_winner_and_redacts_credentials(db_
             proxy_timeout=3.0,
             connect_timeout=2.0,
             concurrency=5,
+            auto_refresh=False,
             validate=buonkuop._has_station_blocks,
         )
         assert "BUÔN KUỐP" in html1
@@ -367,6 +368,7 @@ def test_failover_rejects_invalid_html_caches_winner_and_redacts_credentials(db_
             proxy_timeout=3.0,
             connect_timeout=2.0,
             concurrency=5,
+            auto_refresh=False,
             validate=buonkuop._has_station_blocks,
         )
         assert "BUÔN KUỐP" in html2
@@ -385,6 +387,7 @@ def test_failover_rejects_invalid_html_caches_winner_and_redacts_credentials(db_
                 direct_timeout=1.0,
                 explicit_timeout=1.5,
                 connect_timeout=1.0,
+                auto_refresh=False,
             )
         msg = str(exc_info.value)
         assert "thất bại" in msg
@@ -398,3 +401,104 @@ def test_failover_rejects_invalid_html_caches_winner_and_redacts_credentials(db_
         _stop_server(good_proxy)
         _stop_server(bogus_proxy)
         _stop_server(target)
+
+
+def test_stalled_connect_times_out_and_online_refresh_recovers(db_conn, tmp_path):
+    import time
+
+    class ThreadedTCPServer(socketserver.ThreadingMixIn, socketserver.TCPServer):
+        allow_reuse_address = True
+        daemon_threads = True
+
+    release = threading.Event()
+
+    class StalledHandler(socketserver.BaseRequestHandler):
+        def handle(self):
+            release.wait(timeout=5)
+
+    stalled = ThreadedTCPServer(("127.0.0.1", 0), StalledHandler)
+    stalled_port = _start_server(stalled)
+
+    class TargetHandler(BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            body = '<h5 class="card-title">BUÔN KUỐP</h5>'.encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    target = HTTPServer(("127.0.0.1", 0), TargetHandler)
+    target_port = _start_server(target)
+
+    class OnlineProxyHandler(BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            parsed = urlsplit(self.path)
+            path = parsed.path + (f"?{parsed.query}" if parsed.query else "")
+            resp = httpx.get(f"http://127.0.0.1:{target_port}{path}")
+            self.send_response(resp.status_code)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(resp.content)))
+            self.end_headers()
+            self.wfile.write(resp.content)
+
+        def log_message(self, *args):
+            pass
+
+    online_proxy = HTTPServer(("127.0.0.1", 0), OnlineProxyHandler)
+    online_port = _start_server(online_proxy)
+    dead_port = _unused_port()
+
+    try:
+        t0 = time.monotonic()
+        with pytest.raises((OSError, TimeoutError, RuntimeError)):
+            buonkuop_proxy.fetch_via_proxy(
+                "https://example.invalid:2016/pclb/quantrac.aspx",
+                f"http://127.0.0.1:{stalled_port}",
+                timeout=0.6,
+                connect_timeout=0.5,
+            )
+        elapsed = time.monotonic() - t0
+        assert elapsed < 1.8
+
+        proxy_file = tmp_path / "proxies.json"
+        proxy_file.write_text(json.dumps([
+            {"ip_address": "127.0.0.1", "port": dead_port, "protocols": ["HTTP"], "country_code": "VN", "uptime": 99, "latency": 1, "is_working": True},
+        ]), encoding="utf-8")
+
+        calls = {"refresh": 0}
+
+        def fake_refresh():
+            calls["refresh"] += 1
+            return [f"http://127.0.0.1:{online_port}"]
+
+        html = buonkuop_proxy.fetch_text_with_failover(
+            f"http://invalid.invalid:{target_port}/pclb/quantrac.aspx",
+            conn=db_conn,
+            proxies=[],
+            proxy_file=str(proxy_file),
+            direct_timeout=0.4,
+            proxy_timeout=2.0,
+            connect_timeout=1.0,
+            auto_refresh=True,
+            fetch_online_proxies=fake_refresh,
+            validate=buonkuop._has_station_blocks,
+        )
+        assert calls["refresh"] == 1
+        assert "BUÔN KUỐP" in html
+        cached = db_conn.execute(
+            "SELECT value FROM collector_state WHERE key=?", (buonkuop_proxy.LAST_PROXY_KEY,)
+        ).fetchone()[0]
+        assert cached == f"http://127.0.0.1:{online_port}"
+        recent = json.loads(db_conn.execute(
+            "SELECT value FROM collector_state WHERE key=?", (buonkuop_proxy.RECENT_PROXIES_KEY,)
+        ).fetchone()[0])
+        assert recent == [f"http://127.0.0.1:{online_port}"]
+    finally:
+        release.set()
+        _stop_server(online_proxy)
+        _stop_server(target)
+        _stop_server(stalled)

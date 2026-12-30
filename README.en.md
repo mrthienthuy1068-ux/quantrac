@@ -96,13 +96,14 @@ The app listens on `0.0.0.0` by default. It checks the port variables from left 
 | `BUONKUOP_URL` | `https://buonkuop.vn:2016/pclb/quantrac.aspx` | Buôn Kuốp source URL |
 | `BUONKUOP_PROXY` | *unset* | One or more preferred proxies for Buôn Kuốp (comma- or newline-separated; supports `http://`, `https://`, `socks5://`, `socks5h://`, `socks4://`, `socks4a://`) |
 | `BUONKUOP_PROXY_FILE` | `app/buonkuop-proxies.json` | Fallback proxy list file (JSON or plain text). Set to `off`, `none`, `false`, `0`, or an empty string to disable |
+| `BUONKUOP_PROXY_AUTO_REFRESH` | `true` | Automatically fetch additional Vietnam proxies online (ProxyScrape / GeoNode) only when all static proxies in the file fail |
 | `VGTB_CONFIG` | `api` | Read VGTB directly. Set an empty string to disable scheduled VGTB collection or supply the path to a JSON file |
 | `VGTB_USERNAME` / `VGTB_PASSWORD` | *unset* | Fallback credentials when the data API requires authentication (HTTP 401) |
 | `VGTB_TOKEN` | *unset* | Optional bearer token sent with the first request and subsequent requests |
 | `VRAIN_PROVINCE_FILTER` | *unset* | Comma-separated province names for Vrain, e.g. `Đắk Lắk,Đắk Nông` |
 | `QUANTRAC_DATA` | `./data` | Directory for `quantrac.db`, `excel/` and `exports/` |
 | `QUANTRAC_SCHEDULER` | `true` | Set to `false` to disable scheduled jobs and collection at startup |
-| `QUANTRAC_COLLECT_ON_START` | `if-empty` | Choose `if-empty` (no readings yet), `true` (always) or `false` (never) |
+| `QUANTRAC_COLLECT_ON_START` | `if-empty` | Choose `if-empty` (empty DB, or retry any missing/failed source after restart), `true` (always) or `false` (never) |
 | `QUANTRAC_COLLECT_CRON` | `5 * * * *` | Collection schedule in Vietnam time (`Asia/Ho_Chi_Minh`) |
 | `QUANTRAC_DAILY_EXPORT` | `true` | Automatically export the previous day's readings to `data/excel/` |
 | `QUANTRAC_EXPORT_CRON` | `15 0 * * *` | Daily Excel export schedule (`00:15` Vietnam time) |
@@ -110,7 +111,7 @@ The app listens on `0.0.0.0` by default. It checks the port variables from left 
 
 ### 3. Run Node.js locally
 
-*Buôn Kuốp proxy note:* When deployed outside Vietnam (such as BotKeep Cloud), `buonkuop.vn:2016` may block overseas IPs. The repository bundles [app/buonkuop-proxies.json](app/buonkuop-proxies.json) for automatic Vietnam proxy failover whenever direct access fails (shared by both Node.js and Python). Free proxies rotate and expire over time; for stable operation, replace that file or set `BUONKUOP_PROXY` to your own Vietnam proxy. Set `BUONKUOP_PROXY_FILE=off` to disable the fallback proxy file. Credentials in proxy URLs are masked in logs and errors and are never saved to SQLite.
+*Buôn Kuốp proxy note:* When deployed outside Vietnam (such as BotKeep Cloud), `buonkuop.vn:2016` may block overseas IPs. The repository bundles [app/buonkuop-proxies.json](app/buonkuop-proxies.json) for automatic Vietnam proxy failover whenever direct access fails (shared by both Node.js and Python). If all proxies in the file fail and `BUONKUOP_PROXY_AUTO_REFRESH=true`, the collector fetches additional Vietnam proxies online from ProxyScrape / GeoNode as a last-resort fallback. Free proxies rotate and expire over time; for stable operation, replace that file or set `BUONKUOP_PROXY` to your own Vietnam proxy. Set `BUONKUOP_PROXY_FILE=off` to disable the fallback proxy file. Credentials in proxy URLs are masked in logs and errors and are never saved to SQLite.
 
 Skip the `git clone` line if you already have the repository at `~/quantrac`.
 

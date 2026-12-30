@@ -1,5 +1,6 @@
 "use strict";
 
+const { setMaxListeners } = require("node:events");
 const fs = require("node:fs");
 const http = require("node:http");
 const net = require("node:net");
@@ -9,6 +10,12 @@ const zlib = require("node:zlib");
 const config = require("../config");
 
 const LAST_PROXY_KEY = "buonkuop:last_proxy";
+const RECENT_PROXIES_KEY = "buonkuop:recent_proxies";
+const MAX_RECENT_PROXIES = 5;
+const PROXYSCRAPE_VN_URL =
+  "https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&country=vn&format=json&timeout=10000";
+const GEONODE_VN_URL =
+  "https://proxylist.geonode.com/api/proxy-list?country=VN&limit=100&page=1&sort_by=lastChecked&sort_type=desc";
 const SUPPORTED_SCHEMES = new Set([
   "http:",
   "https:",
@@ -122,9 +129,9 @@ function protocolTier(isVn, proto) {
   switch (proto) {
     case "HTTPS":
       return base + 0;
-    case "HTTP":
-      return base + 1;
     case "SOCKS5":
+      return base + 1;
+    case "HTTP":
       return base + 2;
     case "SOCKS4":
       return base + 3;
@@ -251,6 +258,22 @@ function readCachedProxy(conn) {
   }
 }
 
+function readRecentProxies(conn) {
+  if (!conn) return [];
+  try {
+    const row = conn.get("SELECT value FROM collector_state WHERE key=?", RECENT_PROXIES_KEY);
+    if (!row?.value) return [];
+    const parsed = JSON.parse(row.value);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .map((item) => normalizeProxyUrl(item))
+      .filter((u) => u && !hasCredentials(u))
+      .slice(0, MAX_RECENT_PROXIES);
+  } catch {
+    return [];
+  }
+}
+
 function writeCachedProxy(conn, value) {
   if (!conn || !value) return;
   if (value !== "direct" && hasCredentials(value)) return;
@@ -261,9 +284,165 @@ function writeCachedProxy(conn, value) {
       LAST_PROXY_KEY,
       value
     );
+    if (value !== "direct") {
+      const normalized = normalizeProxyUrl(value);
+      if (normalized && !hasCredentials(normalized)) {
+        const recent = [normalized, ...readRecentProxies(conn).filter((p) => p !== normalized)].slice(
+          0,
+          MAX_RECENT_PROXIES
+        );
+        conn.run(
+          `INSERT INTO collector_state (key, value) VALUES (?, ?)
+           ON CONFLICT(key) DO UPDATE SET value=excluded.value`,
+          RECENT_PROXIES_KEY,
+          JSON.stringify(recent)
+        );
+      }
+    }
   } catch {
     // Ignore cache write errors; collection already succeeded.
   }
+}
+
+function rankProxyEntries(entries) {
+  const candidates = [];
+  for (const item of entries) {
+    if (!item || typeof item !== "object") continue;
+    if (item.is_working === false || item.alive === false) continue;
+    const host = String(item.ip_address ?? item.ip ?? item.host ?? "").trim();
+    const port = Number(item.port);
+    if (!host || !Number.isInteger(port) || port < 1 || port > 65535) continue;
+
+    const rawProtos = Array.isArray(item.protocols)
+      ? item.protocols
+      : item.protocol
+        ? [item.protocol]
+        : ["HTTP"];
+    const protos = rawProtos.map((p) => String(p || "").trim().toUpperCase()).filter(Boolean);
+    const country = String(item.country_code ?? item.country ?? "VN").trim().toUpperCase();
+    const isVn = country === "VN";
+    const uptimeVal = item.uptime ?? item.upTime;
+    const uptime = Number.isFinite(Number(uptimeVal)) ? Number(uptimeVal) : 0;
+    const latencyVal = item.latency ?? item.timeout;
+    const latency = Number.isFinite(Number(latencyVal)) ? Number(latencyVal) : Number.POSITIVE_INFINITY;
+
+    for (const proto of protos) {
+      const rawUrl = proxyUrlForProto(host, port, proto);
+      if (!rawUrl) continue;
+      const url = normalizeProxyUrl(rawUrl);
+      if (!url) continue;
+      candidates.push({
+        url,
+        tier: protocolTier(isVn, proto),
+        uptime,
+        latency,
+      });
+    }
+  }
+
+  candidates.sort((a, b) => {
+    if (a.tier !== b.tier) return a.tier - b.tier;
+    if (a.uptime !== b.uptime) return b.uptime - a.uptime;
+    return a.latency - b.latency;
+  });
+
+  const seen = new Set();
+  const out = [];
+  for (const c of candidates) {
+    if (seen.has(c.url)) continue;
+    seen.add(c.url);
+    out.push(c.url);
+  }
+  return out;
+}
+
+function parseOnlineProxyFeeds({ proxyScrapeJson = null, geoNodeJson = null } = {}) {
+  const combined = [];
+  if (proxyScrapeJson && Array.isArray(proxyScrapeJson.proxies)) {
+    for (const item of proxyScrapeJson.proxies) {
+      if (!item || typeof item !== "object") continue;
+      combined.push({
+        ip: item.ip,
+        port: item.port,
+        protocols: item.protocol ? [item.protocol] : [],
+        country_code: item.ip_data?.countryCode || item.country || "VN",
+        uptime: item.uptime,
+        latency: item.timeout,
+        is_working: item.alive !== false,
+      });
+    }
+  }
+  if (geoNodeJson && Array.isArray(geoNodeJson.data)) {
+    for (const item of geoNodeJson.data) {
+      if (!item || typeof item !== "object") continue;
+      combined.push({
+        ip: item.ip,
+        port: item.port,
+        protocols: Array.isArray(item.protocols) ? item.protocols : [],
+        country_code: item.country || "VN",
+        uptime: item.upTime,
+        latency: item.latency,
+        is_working: true,
+      });
+    }
+  }
+  return rankProxyEntries(combined);
+}
+
+async function fetchOnlineVnProxies({ timeout = 8_000 } = {}) {
+  const fetchJson = async (url) => {
+    const resp = await fetch(url, {
+      redirect: "follow",
+      signal: AbortSignal.timeout(timeout),
+      headers: {
+        "User-Agent": config.HTTP_UA,
+        Accept: "application/json,text/plain,*/*",
+      },
+    });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    return await resp.json();
+  };
+
+  const [psRes, gnRes] = await Promise.allSettled([
+    fetchJson(PROXYSCRAPE_VN_URL),
+    fetchJson(GEONODE_VN_URL),
+  ]);
+  return parseOnlineProxyFeeds({
+    proxyScrapeJson: psRes.status === "fulfilled" ? psRes.value : null,
+    geoNodeJson: gnRes.status === "fulfilled" ? gnRes.value : null,
+  });
+}
+
+function createLinkedAbortController(timeoutMs, externalSignal = null) {
+  const controller = new AbortController();
+  setMaxListeners?.(0, controller.signal);
+  const timer = setTimeout(() => {
+    controller.abort(new Error(`Proxy timeout after ${timeoutMs}ms`));
+  }, Math.max(1, timeoutMs));
+  timer.unref?.();
+
+  const onExternalAbort = () => {
+    controller.abort(makeAbortError(externalSignal));
+  };
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      onExternalAbort();
+    } else {
+      externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+    }
+  }
+  return {
+    signal: controller.signal,
+    abort(reason) {
+      controller.abort(reason);
+    },
+    cleanup() {
+      clearTimeout(timer);
+      if (externalSignal) {
+        externalSignal.removeEventListener("abort", onExternalAbort);
+      }
+    },
+  };
 }
 
 function makeAbortError(signal) {
@@ -332,6 +511,7 @@ function createBufferedReader(socket, signal) {
   function onAbort() {
     failure = makeAbortError(signal);
     settle();
+    socket.destroy();
   }
 
   socket.on("data", onData);
@@ -430,6 +610,8 @@ function connectSocket(host, port, { useTls = false, connectTimeout = 6000, sign
           ...(net.isIP(bareHost) === 0 ? { servername: bareHost } : {}),
         })
       : net.connect({ host: bareHost, port });
+    // Permanent fallback error guard so post-handoff/post-abort RST never crashes Node.
+    socket.on("error", () => {});
 
     let settled = false;
     const timer = setTimeout(() => {
@@ -475,6 +657,8 @@ function upgradeTls(socket, hostname, { timeoutMs = 12000, signal = null } = {})
       rejectUnauthorized: true,
       ...(net.isIP(bareHost) === 0 ? { servername: bareHost } : {}),
     });
+    // Permanent fallback error guard so post-handoff/post-abort RST never crashes Node.
+    tlsSocket.on("error", () => {});
 
     let settled = false;
     const timer = setTimeout(() => {
@@ -824,26 +1008,36 @@ async function fetchViaProxyOnce(targetUrl, proxyUrl, opts = {}) {
 }
 
 async function fetchViaProxy(targetUrl, proxyUrl, opts = {}) {
+  const overallTimeout = opts.timeout ?? 10_000;
+  const linked = createLinkedAbortController(overallTimeout, opts.signal || null);
   let currentUrl = targetUrl;
-  const deadline = Date.now() + (opts.timeout ?? 12_000);
-  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    const remaining = Math.max(250, deadline - Date.now());
-    const res = await fetchViaProxyOnce(currentUrl, proxyUrl, { ...opts, timeout: remaining });
-    if (REDIRECT_STATUSES.has(res.statusCode) && res.headers.location) {
-      if (hop === MAX_REDIRECTS) throw new Error("Quá nhiều lần chuyển hướng HTTP");
-      const next = new URL(res.headers.location, currentUrl);
-      if (next.protocol !== "https:" && next.protocol !== "http:") {
-        throw new Error(`Chuyển hướng tới giao thức không hỗ trợ: ${next.protocol}`);
+  const deadline = Date.now() + overallTimeout;
+  try {
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      const remaining = Math.max(250, deadline - Date.now());
+      const res = await fetchViaProxyOnce(currentUrl, proxyUrl, {
+        ...opts,
+        timeout: remaining,
+        signal: linked.signal,
+      });
+      if (REDIRECT_STATUSES.has(res.statusCode) && res.headers.location) {
+        if (hop === MAX_REDIRECTS) throw new Error("Quá nhiều lần chuyển hướng HTTP");
+        const next = new URL(res.headers.location, currentUrl);
+        if (next.protocol !== "https:" && next.protocol !== "http:") {
+          throw new Error(`Chuyển hướng tới giao thức không hỗ trợ: ${next.protocol}`);
+        }
+        currentUrl = next.toString();
+        continue;
       }
-      currentUrl = next.toString();
-      continue;
+      if (res.statusCode < 200 || res.statusCode >= 300) {
+        throw new Error(`HTTP ${res.statusCode}`);
+      }
+      return res.text;
     }
-    if (res.statusCode < 200 || res.statusCode >= 300) {
-      throw new Error(`HTTP ${res.statusCode}`);
-    }
-    return res.text;
+    throw new Error("Quá nhiều lần chuyển hướng HTTP");
+  } finally {
+    linked.cleanup();
   }
-  throw new Error("Quá nhiều lần chuyển hướng HTTP");
 }
 
 async function fetchDirectOnce(url, { timeout = 5000, headers = {} } = {}) {
@@ -869,38 +1063,70 @@ function validateText(text, validate) {
   return text;
 }
 
-async function raceWave(url, proxies, { proxyTimeout, connectTimeout, validate, headers }) {
+async function racePool(
+  url,
+  proxies,
+  { proxyTimeout = 10_000, connectTimeout = 4_000, validate = null, headers = {}, concurrency = 20, maxTotalMs = 90_000 } = {}
+) {
+  if (!proxies || proxies.length === 0) {
+    return { winner: null, attempts: 0, lastErr: null };
+  }
   const controller = new AbortController();
-  let lastErr = null;
+  setMaxListeners?.(0, controller.signal);
+  const deadline = Date.now() + maxTotalMs;
+  const workerCount = Math.min(Math.max(1, concurrency), proxies.length);
+  let nextIdx = 0;
   let attempts = 0;
+  let lastErr = null;
+  let won = false;
+  let activeWorkers = workerCount;
 
   try {
-    return await new Promise((resolve, reject) => {
-      let remaining = proxies.length;
-      let won = false;
-      for (const proxyUrl of proxies) {
-        attempts += 1;
-        fetchViaProxy(url, proxyUrl, {
-          timeout: proxyTimeout,
-          connectTimeout,
-          headers,
-          signal: controller.signal,
-        })
-          .then((text) => validateText(text, validate))
-          .then((text) => {
-            if (won) return;
-            won = true;
-            controller.abort(new Error("Another proxy won"));
-            resolve({ proxyUrl, text, attempts });
-          })
-          .catch((err) => {
-            if (won) return;
-            lastErr = err;
-            remaining -= 1;
-            if (remaining === 0) {
-              reject({ err: lastErr, attempts });
+    return await new Promise((resolve) => {
+      function finishWorker() {
+        activeWorkers -= 1;
+        if (!won && activeWorkers === 0) {
+          resolve({ winner: null, attempts, lastErr });
+        }
+      }
+
+      async function runWorker() {
+        try {
+          while (!won) {
+            const leftMs = deadline - Date.now();
+            if (leftMs <= 300) break;
+            if (nextIdx >= proxies.length) break;
+            const proxyUrl = proxies[nextIdx++];
+            attempts += 1;
+            const attemptTimeout = Math.min(proxyTimeout, leftMs);
+            try {
+              const text = validateText(
+                await fetchViaProxy(url, proxyUrl, {
+                  timeout: attemptTimeout,
+                  connectTimeout: Math.min(connectTimeout, attemptTimeout),
+                  headers,
+                  signal: controller.signal,
+                }),
+                validate
+              );
+              if (won) return;
+              won = true;
+              controller.abort(new Error("Another proxy won"));
+              resolve({ winner: { proxyUrl, text }, attempts, lastErr });
+              return;
+            } catch (err) {
+              if (!won) {
+                lastErr = `${maskProxyUrl(proxyUrl)}: ${formatFetchError(err)}`;
+              }
             }
-          });
+          }
+        } finally {
+          finishWorker();
+        }
+      }
+
+      for (let i = 0; i < workerCount; i++) {
+        void runWorker();
       }
     });
   } finally {
@@ -918,17 +1144,21 @@ async function fetchTextWithFailover(url, opts = {}) {
     headers = {},
     proxies,
     proxyFile,
-    directTimeout = 5_000,
-    proxyTimeout = 12_000,
+    directTimeout = 4_000,
+    proxyTimeout = 10_000,
     explicitTimeout = 20_000,
-    connectTimeout = 6_000,
-    concurrency = 10,
+    connectTimeout = 4_000,
+    concurrency = 20,
     maxTotalMs = 90_000,
+    autoRefresh = config.BUONKUOP_PROXY_AUTO_REFRESH,
+    fetchOnlineProxies = fetchOnlineVnProxies,
+    onlineMaxTotalMs = 30_000,
     logger = console,
   } = opts;
 
   const { explicitProxies, fileProxies } = loadProxyPool({ proxies, proxyFile });
   const hasAnyProxy = explicitProxies.length > 0 || fileProxies.length > 0;
+  const tried = new Set();
   let directErr = null;
   let lastProxyErr = null;
   let proxyAttempts = 0;
@@ -937,6 +1167,7 @@ async function fetchTextWithFailover(url, opts = {}) {
   if (explicitProxies.length > 0) {
     const perProxyAttempts = explicitProxies.length === 1 ? 2 : 1;
     for (const proxyUrl of explicitProxies) {
+      tried.add(proxyUrl);
       for (let a = 0; a < perProxyAttempts; a++) {
         proxyAttempts += 1;
         try {
@@ -953,11 +1184,12 @@ async function fetchTextWithFailover(url, opts = {}) {
       }
     }
   } else if (fileProxies.length > 0) {
-    // 2. Cached proxy from previous successful run
+    // 2a. Cached proxy from previous successful run
     const cached = readCachedProxy(conn);
     if (cached && cached !== "direct") {
       const normalizedCached = normalizeProxyUrl(cached);
       if (normalizedCached) {
+        tried.add(normalizedCached);
         proxyAttempts += 1;
         try {
           const text = validateText(
@@ -971,6 +1203,27 @@ async function fetchTextWithFailover(url, opts = {}) {
           lastProxyErr = `${maskProxyUrl(normalizedCached)}: ${formatFetchError(err)}`;
         }
       }
+    }
+
+    // 2b. Remaining recent working proxies
+    const recentRemaining = readRecentProxies(conn).filter((p) => !tried.has(p));
+    if (recentRemaining.length > 0) {
+      for (const p of recentRemaining) tried.add(p);
+      const recentRes = await racePool(url, recentRemaining, {
+        proxyTimeout,
+        connectTimeout,
+        validate,
+        headers,
+        concurrency: Math.min(concurrency, recentRemaining.length),
+        maxTotalMs: proxyTimeout + 2_000,
+      });
+      proxyAttempts += recentRes.attempts;
+      if (recentRes.winner) {
+        writeCachedProxy(conn, recentRes.winner.proxyUrl);
+        logger?.log?.(`[buonkuop] Thu thập thành công qua proxy ${maskProxyUrl(recentRes.winner.proxyUrl)}`);
+        return recentRes.winner.text;
+      }
+      if (recentRes.lastErr) lastProxyErr = recentRes.lastErr;
     }
   }
 
@@ -999,33 +1252,57 @@ async function fetchTextWithFailover(url, opts = {}) {
     directErr = formatFetchError(err);
   }
 
-  // 4. Parallel waves over remaining file proxy pool
-  const cached = readCachedProxy(conn);
-  const normalizedCached = cached && cached !== "direct" ? normalizeProxyUrl(cached) : null;
-  const skipSet = new Set(explicitProxies);
-  if (normalizedCached && explicitProxies.length === 0) skipSet.add(normalizedCached);
-  const remainingPool = fileProxies.filter((p) => !skipSet.has(p));
-
+  // 4. Sliding worker pool over remaining file proxy pool
   const deadline = Date.now() + maxTotalMs;
-  for (let i = 0; i < remainingPool.length; i += concurrency) {
-    const leftMs = deadline - Date.now();
-    if (leftMs <= 500) break;
-    const wave = remainingPool.slice(i, i + concurrency);
-    const waveTimeout = Math.min(proxyTimeout, leftMs);
+  const remainingPool = fileProxies.filter((p) => !tried.has(p));
+  for (const p of remainingPool) tried.add(p);
+  if (remainingPool.length > 0) {
+    const poolRes = await racePool(url, remainingPool, {
+      proxyTimeout,
+      connectTimeout,
+      validate,
+      headers,
+      concurrency,
+      maxTotalMs: Math.max(500, deadline - Date.now()),
+    });
+    proxyAttempts += poolRes.attempts;
+    if (poolRes.winner) {
+      writeCachedProxy(conn, poolRes.winner.proxyUrl);
+      logger?.log?.(`[buonkuop] Thu thập thành công qua proxy ${maskProxyUrl(poolRes.winner.proxyUrl)}`);
+      return poolRes.winner.text;
+    }
+    if (poolRes.lastErr) lastProxyErr = poolRes.lastErr;
+  }
+
+  // 5. Fallback: refresh VN proxy pool online when static pool is exhausted
+  if (autoRefresh && explicitProxies.length === 0 && fileProxies.length > 0) {
     try {
-      const winner = await raceWave(url, wave, {
-        proxyTimeout: waveTimeout,
-        connectTimeout: Math.min(connectTimeout, waveTimeout),
-        validate,
-        headers,
-      });
-      proxyAttempts += winner.attempts;
-      writeCachedProxy(conn, winner.proxyUrl);
-      logger?.log?.(`[buonkuop] Thu thập thành công qua proxy ${maskProxyUrl(winner.proxyUrl)}`);
-      return winner.text;
-    } catch (waveFail) {
-      proxyAttempts += waveFail.attempts || wave.length;
-      lastProxyErr = formatFetchError(waveFail.err);
+      const online = await fetchOnlineProxies({ timeout: 8_000 });
+      const freshPool = (Array.isArray(online) ? online : [])
+        .map((p) => normalizeProxyUrl(p))
+        .filter((p) => p && !tried.has(p));
+      if (freshPool.length > 0) {
+        const budgetMs = Math.max(onlineMaxTotalMs, deadline - Date.now());
+        const freshRes = await racePool(url, freshPool, {
+          proxyTimeout,
+          connectTimeout,
+          validate,
+          headers,
+          concurrency,
+          maxTotalMs: budgetMs,
+        });
+        proxyAttempts += freshRes.attempts;
+        if (freshRes.winner) {
+          writeCachedProxy(conn, freshRes.winner.proxyUrl);
+          logger?.log?.(
+            `[buonkuop] Thu thập thành công qua proxy online ${maskProxyUrl(freshRes.winner.proxyUrl)}`
+          );
+          return freshRes.winner.text;
+        }
+        if (freshRes.lastErr) lastProxyErr = freshRes.lastErr;
+      }
+    } catch (err) {
+      lastProxyErr = `online refresh: ${formatFetchError(err)}`;
     }
   }
 
@@ -1039,12 +1316,16 @@ async function fetchTextWithFailover(url, opts = {}) {
 
 module.exports = {
   LAST_PROXY_KEY,
+  RECENT_PROXIES_KEY,
   normalizeProxyUrl,
   hasCredentials,
   maskProxyUrl,
   formatFetchError,
   parseProxyListText,
+  parseOnlineProxyFeeds,
+  fetchOnlineVnProxies,
   loadProxyPool,
   fetchViaProxy,
+  racePool,
   fetchTextWithFailover,
 };

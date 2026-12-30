@@ -22,6 +22,16 @@ import httpx
 from .. import config
 
 LAST_PROXY_KEY = "buonkuop:last_proxy"
+RECENT_PROXIES_KEY = "buonkuop:recent_proxies"
+MAX_RECENT_PROXIES = 5
+PROXYSCRAPE_VN_URL = (
+    "https://api.proxyscrape.com/v4/free-proxy-list/get"
+    "?request=display_proxies&country=vn&format=json&timeout=10000"
+)
+GEONODE_VN_URL = (
+    "https://proxylist.geonode.com/api/proxy-list"
+    "?country=VN&limit=100&page=1&sort_by=lastChecked&sort_type=desc"
+)
 SUPPORTED_SCHEMES = {"http", "https", "socks5", "socks5h", "socks4", "socks4a"}
 MAX_REDIRECTS = 5
 MAX_BODY_BYTES = 10 * 1024 * 1024
@@ -128,7 +138,7 @@ def _format_error(exc):
 
 def _protocol_tier(is_vn, proto):
     base = 0 if is_vn else 4
-    order = {"HTTPS": 0, "HTTP": 1, "SOCKS5": 2, "SOCKS4": 3}
+    order = {"HTTPS": 0, "SOCKS5": 1, "HTTP": 2, "SOCKS4": 3}
     return base + order.get(proto, 99)
 
 
@@ -153,6 +163,115 @@ def _to_float(val, default):
         return default
 
 
+def _rank_proxy_entries(entries):
+    candidates = []
+    for item in entries:
+        if not isinstance(item, dict):
+            continue
+        if item.get("is_working") is False or item.get("alive") is False:
+            continue
+        host = str(item.get("ip_address") or item.get("ip") or item.get("host") or "").strip()
+        raw_port = item.get("port")
+        if isinstance(raw_port, bool):
+            continue
+        try:
+            port = int(raw_port)
+        except (TypeError, ValueError):
+            continue
+        if not host or not (1 <= port <= 65535):
+            continue
+
+        raw_protos = item.get("protocols")
+        if isinstance(raw_protos, list):
+            protos = [str(p or "").strip().upper() for p in raw_protos if str(p or "").strip()]
+        elif item.get("protocol"):
+            protos = [str(item["protocol"]).strip().upper()]
+        else:
+            protos = ["HTTP"]
+
+        country = str(item.get("country_code") or item.get("country") or "VN").strip().upper()
+        is_vn = country == "VN"
+        uptime = _to_float(item.get("uptime") if item.get("uptime") is not None else item.get("upTime"), 0.0)
+        latency = _to_float(
+            item.get("latency") if item.get("latency") is not None else item.get("timeout"),
+            float("inf"),
+        )
+
+        for proto in protos:
+            raw_url = _proxy_url_for_proto(host, port, proto)
+            if not raw_url:
+                continue
+            url = normalize_proxy_url(raw_url)
+            if not url:
+                continue
+            candidates.append((_protocol_tier(is_vn, proto), -uptime, latency, url))
+
+    candidates.sort(key=lambda t: (t[0], t[1], t[2]))
+    seen = set()
+    out = []
+    for _tier, _neg_up, _lat, url in candidates:
+        if url in seen:
+            continue
+        seen.add(url)
+        out.append(url)
+    return out
+
+
+def parse_online_proxy_feeds(proxyscrape_json=None, geonode_json=None):
+    combined = []
+    if isinstance(proxyscrape_json, dict) and isinstance(proxyscrape_json.get("proxies"), list):
+        for item in proxyscrape_json["proxies"]:
+            if not isinstance(item, dict):
+                continue
+            ip_data = item.get("ip_data") if isinstance(item.get("ip_data"), dict) else {}
+            combined.append({
+                "ip": item.get("ip"),
+                "port": item.get("port"),
+                "protocols": [item["protocol"]] if item.get("protocol") else [],
+                "country_code": ip_data.get("countryCode") or item.get("country") or "VN",
+                "uptime": item.get("uptime"),
+                "latency": item.get("timeout"),
+                "is_working": item.get("alive") is not False,
+            })
+    if isinstance(geonode_json, dict) and isinstance(geonode_json.get("data"), list):
+        for item in geonode_json["data"]:
+            if not isinstance(item, dict):
+                continue
+            combined.append({
+                "ip": item.get("ip"),
+                "port": item.get("port"),
+                "protocols": item.get("protocols") if isinstance(item.get("protocols"), list) else [],
+                "country_code": item.get("country") or "VN",
+                "uptime": item.get("upTime"),
+                "latency": item.get("latency"),
+                "is_working": True,
+            })
+    return _rank_proxy_entries(combined)
+
+
+def fetch_online_vn_proxies(timeout=8.0):
+    def fetch_json(url):
+        r = httpx.get(
+            url,
+            timeout=timeout,
+            follow_redirects=True,
+            headers={"User-Agent": config.HTTP_UA, "Accept": "application/json,text/plain,*/*"},
+        )
+        r.raise_for_status()
+        return r.json()
+
+    results = {"ps": None, "gn": None}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:
+        fut_ps = ex.submit(fetch_json, PROXYSCRAPE_VN_URL)
+        fut_gn = ex.submit(fetch_json, GEONODE_VN_URL)
+        for key, fut in (("ps", fut_ps), ("gn", fut_gn)):
+            try:
+                results[key] = fut.result()
+            except Exception:  # noqa: BLE001
+                results[key] = None
+    return parse_online_proxy_feeds(proxyscrape_json=results["ps"], geonode_json=results["gn"])
+
+
 def parse_proxy_list_text(text):
     trimmed = str(text or "").lstrip("\ufeff").strip()
     if not trimmed:
@@ -165,53 +284,7 @@ def parse_proxy_list_text(text):
             return []
         if not isinstance(parsed, list):
             return []
-        candidates = []
-        for item in parsed:
-            if not isinstance(item, dict):
-                continue
-            if item.get("is_working") is False:
-                continue
-            host = str(item.get("ip_address") or item.get("ip") or item.get("host") or "").strip()
-            raw_port = item.get("port")
-            if isinstance(raw_port, bool):
-                continue
-            try:
-                port = int(raw_port)
-            except (TypeError, ValueError):
-                continue
-            if not host or not (1 <= port <= 65535):
-                continue
-
-            raw_protos = item.get("protocols")
-            if isinstance(raw_protos, list):
-                protos = [str(p or "").strip().upper() for p in raw_protos if str(p or "").strip()]
-            elif item.get("protocol"):
-                protos = [str(item["protocol"]).strip().upper()]
-            else:
-                protos = ["HTTP"]
-
-            is_vn = str(item.get("country_code") or "").strip().upper() == "VN"
-            uptime = _to_float(item.get("uptime"), 0.0)
-            latency = _to_float(item.get("latency"), float("inf"))
-
-            for proto in protos:
-                raw_url = _proxy_url_for_proto(host, port, proto)
-                if not raw_url:
-                    continue
-                url = normalize_proxy_url(raw_url)
-                if not url:
-                    continue
-                candidates.append((_protocol_tier(is_vn, proto), -uptime, latency, url))
-
-        candidates.sort(key=lambda t: (t[0], t[1], t[2]))
-        seen = set()
-        out = []
-        for _tier, _neg_up, _lat, url in candidates:
-            if url in seen:
-                continue
-            seen.add(url)
-            out.append(url)
-        return out
+        return _rank_proxy_entries(parsed)
 
     seen = set()
     out = []
@@ -266,6 +339,26 @@ def _read_cached_proxy(conn):
         return None
 
 
+def _read_recent_proxies(conn):
+    if conn is None:
+        return []
+    try:
+        row = conn.execute("SELECT value FROM collector_state WHERE key=?", (RECENT_PROXIES_KEY,)).fetchone()
+        if not row or not row[0]:
+            return []
+        parsed = json.loads(row[0])
+        if not isinstance(parsed, list):
+            return []
+        out = []
+        for item in parsed:
+            u = normalize_proxy_url(item)
+            if u and not has_credentials(u):
+                out.append(u)
+        return out[:MAX_RECENT_PROXIES]
+    except Exception:  # noqa: BLE001
+        return []
+
+
 def _write_cached_proxy(conn, value):
     if conn is None or not value:
         return
@@ -278,6 +371,15 @@ def _write_cached_proxy(conn, value):
                    ON CONFLICT(key) DO UPDATE SET value=excluded.value""",
                 (LAST_PROXY_KEY, value),
             )
+            if value != "direct":
+                norm = normalize_proxy_url(value)
+                if norm and not has_credentials(norm):
+                    recent = [norm] + [p for p in _read_recent_proxies(conn) if p != norm]
+                    conn.execute(
+                        """INSERT INTO collector_state (key, value) VALUES (?, ?)
+                           ON CONFLICT(key) DO UPDATE SET value=excluded.value""",
+                        (RECENT_PROXIES_KEY, json.dumps(recent[:MAX_RECENT_PROXIES])),
+                    )
     except Exception:  # noqa: BLE001
         pass
 
@@ -320,10 +422,22 @@ def _check_cancelled(cancel_event):
         raise RuntimeError("Đã hủy kết nối proxy")
 
 
-def _recv_exact(sock, count, cancel_event=None):
+def _remaining_or_timeout(deadline):
+    if deadline is None:
+        return None
+    left = deadline - time.monotonic()
+    if left <= 0:
+        raise TimeoutError("Proxy timeout")
+    return max(0.05, left)
+
+
+def _recv_exact(sock, count, cancel_event=None, deadline=None):
     buf = bytearray()
     while len(buf) < count:
         _check_cancelled(cancel_event)
+        left = _remaining_or_timeout(deadline)
+        if left is not None and sock.fileno() >= 0:
+            sock.settimeout(left)
         chunk = sock.recv(count - len(buf))
         if not chunk:
             raise OSError("Proxy đóng kết nối đột ngột")
@@ -331,11 +445,14 @@ def _recv_exact(sock, count, cancel_event=None):
     return bytes(buf)
 
 
-def _read_until_double_crlf(sock, max_bytes=MAX_CONNECT_HEADER_BYTES, cancel_event=None):
+def _read_until_double_crlf(sock, max_bytes=MAX_CONNECT_HEADER_BYTES, cancel_event=None, deadline=None):
     # Read 1 byte at a time so we work on SSLSocket (no MSG_PEEK) and never over-read before TLS wrap.
     buf = bytearray()
     while True:
         _check_cancelled(cancel_event)
+        left = _remaining_or_timeout(deadline)
+        if left is not None and sock.fileno() >= 0:
+            sock.settimeout(left)
         b = sock.recv(1)
         if not b:
             raise OSError("Proxy đóng kết nối đột ngột")
@@ -355,24 +472,27 @@ def _proxy_auth_header(proxy_parts):
     return f"Basic {token}"
 
 
-def _open_http_connect_tunnel(sock, target_host, target_port_num, proxy_parts, cancel_event=None):
+def _open_http_connect_tunnel(sock, target_host, target_port_num, proxy_parts, cancel_event=None, deadline=None):
     authority = _format_host_port(target_host, target_port_num)
     lines = [f"CONNECT {authority} HTTP/1.1", f"Host: {authority}"]
     auth = _proxy_auth_header(proxy_parts)
     if auth:
         lines.append(f"Proxy-Authorization: {auth}")
     lines.extend(["Connection: close", "", ""])
+    left = _remaining_or_timeout(deadline)
+    if left is not None and sock.fileno() >= 0:
+        sock.settimeout(left)
     sock.sendall("\r\n".join(lines).encode("latin-1"))
-    header_bytes = _read_until_double_crlf(sock, cancel_event=cancel_event)
+    header_bytes = _read_until_double_crlf(sock, cancel_event=cancel_event, deadline=deadline)
     status_line = header_bytes.decode("latin-1", errors="replace").split("\r\n", 1)[0]
     if not re.match(r"^HTTP/1\.[01]\s+200\b", status_line, flags=re.I):
         raise RuntimeError(f"Proxy CONNECT trả về: {status_line.strip() or 'không hợp lệ'}")
 
 
-def _open_socks5_tunnel(sock, target_host, target_port_num, proxy_parts, cancel_event=None):
+def _open_socks5_tunnel(sock, target_host, target_port_num, proxy_parts, cancel_event=None, deadline=None):
     has_auth = proxy_parts.username is not None or proxy_parts.password is not None
     sock.sendall(b"\x05\x02\x00\x02" if has_auth else b"\x05\x01\x00")
-    greeting = _recv_exact(sock, 2, cancel_event)
+    greeting = _recv_exact(sock, 2, cancel_event, deadline)
     if greeting[0] != 0x05:
         raise RuntimeError("SOCKS5 phiên bản không hợp lệ")
     if greeting[1] == 0x02:
@@ -381,7 +501,7 @@ def _open_socks5_tunnel(sock, target_host, target_port_num, proxy_parts, cancel_
         if len(user_b) > 255 or len(pass_b) > 255:
             raise RuntimeError("Thông tin xác thực SOCKS5 quá dài")
         sock.sendall(bytes([0x01, len(user_b)]) + user_b + bytes([len(pass_b)]) + pass_b)
-        auth_res = _recv_exact(sock, 2, cancel_event)
+        auth_res = _recv_exact(sock, 2, cancel_event, deadline)
         if auth_res != b"\x01\x00":
             raise RuntimeError("Xác thực SOCKS5 thất bại")
     elif greeting[1] != 0x00:
@@ -404,22 +524,22 @@ def _open_socks5_tunnel(sock, target_host, target_port_num, proxy_parts, cancel_
         addr = bytes([0x03, len(host_b)]) + host_b
 
     sock.sendall(b"\x05\x01\x00" + addr + target_port_num.to_bytes(2, "big"))
-    head = _recv_exact(sock, 4, cancel_event)
+    head = _recv_exact(sock, 4, cancel_event, deadline)
     if head[0] != 0x05 or head[1] != 0x00:
         raise RuntimeError(f"SOCKS5 CONNECT thất bại (code={head[1]})")
     atyp = head[3]
     if atyp == 0x01:
-        _recv_exact(sock, 6, cancel_event)
+        _recv_exact(sock, 6, cancel_event, deadline)
     elif atyp == 0x03:
-        domain_len = _recv_exact(sock, 1, cancel_event)[0]
-        _recv_exact(sock, domain_len + 2, cancel_event)
+        domain_len = _recv_exact(sock, 1, cancel_event, deadline)[0]
+        _recv_exact(sock, domain_len + 2, cancel_event, deadline)
     elif atyp == 0x04:
-        _recv_exact(sock, 18, cancel_event)
+        _recv_exact(sock, 18, cancel_event, deadline)
     else:
         raise RuntimeError(f"SOCKS5 ATYP không hỗ trợ ({atyp})")
 
 
-def _open_socks4_tunnel(sock, target_host, target_port_num, proxy_parts, cancel_event=None):
+def _open_socks4_tunnel(sock, target_host, target_port_num, proxy_parts, cancel_event=None, deadline=None):
     bare = _unbracket(target_host)
     user_b = unquote(proxy_parts.username or "").encode("utf-8")
     try:
@@ -432,7 +552,7 @@ def _open_socks4_tunnel(sock, target_host, target_port_num, proxy_parts, cancel_
 
     req = b"\x04\x01" + target_port_num.to_bytes(2, "big") + ip_b + user_b + b"\x00" + domain_b
     sock.sendall(req)
-    reply = _recv_exact(sock, 8, cancel_event)
+    reply = _recv_exact(sock, 8, cancel_event, deadline)
     if reply[0] != 0x00 or reply[1] != 0x5A:
         raise RuntimeError(f"SOCKS4 CONNECT thất bại (code={reply[1]})")
 
@@ -538,7 +658,7 @@ def _fetch_via_proxy_once(
 
         if p_scheme in ("http", "https"):
             if t_scheme == "https":
-                _open_http_connect_tunnel(transport_sock, t_host, t_port, proxy, cancel_event)
+                _open_http_connect_tunnel(transport_sock, t_host, t_port, proxy, cancel_event, deadline)
                 transport_sock.settimeout(remaining())
                 ctx = ssl.create_default_context()
                 tls_sock = ctx.wrap_socket(transport_sock, server_hostname=t_host)
@@ -551,7 +671,7 @@ def _fetch_via_proxy_once(
                 if auth:
                     req_headers["Proxy-Authorization"] = auth
         elif p_scheme in ("socks5", "socks5h"):
-            _open_socks5_tunnel(transport_sock, t_host, t_port, proxy, cancel_event)
+            _open_socks5_tunnel(transport_sock, t_host, t_port, proxy, cancel_event, deadline)
             if t_scheme == "https":
                 transport_sock.settimeout(remaining())
                 ctx = ssl.create_default_context()
@@ -559,7 +679,7 @@ def _fetch_via_proxy_once(
                 _register_sock(tls_sock, active_sockets, sock_lock, cancel_event)
                 transport_sock = tls_sock
         elif p_scheme in ("socks4", "socks4a"):
-            _open_socks4_tunnel(transport_sock, t_host, t_port, proxy, cancel_event)
+            _open_socks4_tunnel(transport_sock, t_host, t_port, proxy, cancel_event, deadline)
             if t_scheme == "https":
                 transport_sock.settimeout(remaining())
                 ctx = ssl.create_default_context()
@@ -669,12 +789,27 @@ def _validate_text(text, validate):
     return text
 
 
-def _race_wave(url, proxies, *, proxy_timeout, connect_timeout, validate, headers):
+def _race_pool(
+    url,
+    proxies,
+    *,
+    proxy_timeout=10.0,
+    connect_timeout=4.0,
+    validate=None,
+    headers=None,
+    concurrency=20,
+    max_total_s=90.0,
+):
+    if not proxies:
+        return None, None, 0, None
+
     cancel_event = threading.Event()
     active_sockets = set()
     sock_lock = threading.Lock()
-    attempts = len(proxies)
-    last_err = None
+    cursor_lock = threading.Lock()
+    state = {"idx": 0, "attempts": 0, "last_err": None, "winner": None, "text": None}
+    deadline = time.monotonic() + max_total_s
+    worker_count = min(max(1, concurrency), len(proxies))
 
     def abort_all():
         cancel_event.set()
@@ -683,36 +818,58 @@ def _race_wave(url, proxies, *, proxy_timeout, connect_timeout, validate, header
         for s in socks:
             _close_sock(s)
 
-    def worker(proxy_url):
-        text = fetch_via_proxy(
-            url,
-            proxy_url,
-            headers=headers,
-            timeout=proxy_timeout,
-            connect_timeout=connect_timeout,
-            cancel_event=cancel_event,
-            active_sockets=active_sockets,
-            sock_lock=sock_lock,
-        )
-        _validate_text(text, validate)
-        return proxy_url, text
+    def worker():
+        while not cancel_event.is_set():
+            left = deadline - time.monotonic()
+            if left <= 0.3:
+                return
+            with cursor_lock:
+                if state["idx"] >= len(proxies):
+                    return
+                proxy_url = proxies[state["idx"]]
+                state["idx"] += 1
+                state["attempts"] += 1
+            attempt_timeout = min(proxy_timeout, left)
+            try:
+                text = fetch_via_proxy(
+                    url,
+                    proxy_url,
+                    headers=headers,
+                    timeout=attempt_timeout,
+                    connect_timeout=min(connect_timeout, attempt_timeout),
+                    cancel_event=cancel_event,
+                    active_sockets=active_sockets,
+                    sock_lock=sock_lock,
+                )
+                _validate_text(text, validate)
+            except Exception as exc:  # noqa: BLE001
+                if not cancel_event.is_set():
+                    with cursor_lock:
+                        state["last_err"] = f"{mask_proxy_url(proxy_url)}: {_format_error(exc)}"
+                continue
+            with cursor_lock:
+                if state["winner"] is None:
+                    state["winner"] = proxy_url
+                    state["text"] = text
+            abort_all()
+            return
 
-    executor = concurrent.futures.ThreadPoolExecutor(max_workers=len(proxies))
+    executor = concurrent.futures.ThreadPoolExecutor(max_workers=worker_count)
     try:
-        futures = [executor.submit(worker, p) for p in proxies]
+        futures = [executor.submit(worker) for _ in range(worker_count)]
         for fut in concurrent.futures.as_completed(futures):
             try:
-                proxy_url, text = fut.result()
-            except Exception as exc:  # noqa: BLE001
-                last_err = exc
-                continue
-            abort_all()
-            return proxy_url, text, attempts
+                fut.result()
+            except Exception:  # noqa: BLE001
+                pass
+            if state["winner"] is not None:
+                abort_all()
+                return state["winner"], state["text"], state["attempts"], state["last_err"]
     finally:
         abort_all()
         executor.shutdown(wait=False, cancel_futures=True)
 
-    return None, None, attempts, last_err
+    return None, None, state["attempts"], state["last_err"]
 
 
 def fetch_text_with_failover(
@@ -725,16 +882,25 @@ def fetch_text_with_failover(
     headers=None,
     proxies=None,
     proxy_file=None,
-    direct_timeout=5.0,
-    proxy_timeout=12.0,
+    direct_timeout=4.0,
+    proxy_timeout=10.0,
     explicit_timeout=20.0,
-    connect_timeout=6.0,
-    concurrency=10,
+    connect_timeout=4.0,
+    concurrency=20,
     max_total_s=90.0,
+    auto_refresh=None,
+    fetch_online_proxies=None,
+    online_max_total_s=30.0,
     sleep_fn=time.sleep,
 ):
+    if auto_refresh is None:
+        auto_refresh = config.get_buonkuop_proxy_auto_refresh()
+    if fetch_online_proxies is None:
+        fetch_online_proxies = fetch_online_vn_proxies
+
     explicit_proxies, file_proxies = load_proxy_pool(proxies=proxies, proxy_file=proxy_file)
     has_any_proxy = bool(explicit_proxies or file_proxies)
+    tried = set()
     direct_err = None
     last_proxy_err = None
     proxy_attempts = 0
@@ -743,6 +909,7 @@ def fetch_text_with_failover(
     if explicit_proxies:
         per_proxy = 2 if len(explicit_proxies) == 1 else 1
         for proxy_url in explicit_proxies:
+            tried.add(proxy_url)
             for _ in range(per_proxy):
                 proxy_attempts += 1
                 try:
@@ -762,11 +929,12 @@ def fetch_text_with_failover(
                 except Exception as exc:  # noqa: BLE001
                     last_proxy_err = f"{mask_proxy_url(proxy_url)}: {_format_error(exc)}"
     elif file_proxies:
-        # 2. Cached proxy from previous successful run
+        # 2a. Cached proxy from previous successful run
         cached = _read_cached_proxy(conn)
         if cached and cached != "direct":
             norm_cached = normalize_proxy_url(cached)
             if norm_cached:
+                tried.add(norm_cached)
                 proxy_attempts += 1
                 try:
                     text = _validate_text(
@@ -784,6 +952,28 @@ def fetch_text_with_failover(
                     return text
                 except Exception as exc:  # noqa: BLE001
                     last_proxy_err = f"{mask_proxy_url(norm_cached)}: {_format_error(exc)}"
+
+        # 2b. Remaining recent working proxies
+        recent_remaining = [p for p in _read_recent_proxies(conn) if p not in tried]
+        if recent_remaining:
+            tried.update(recent_remaining)
+            winner, text, tried_n, err = _race_pool(
+                url,
+                recent_remaining,
+                proxy_timeout=proxy_timeout,
+                connect_timeout=connect_timeout,
+                validate=validate,
+                headers=headers,
+                concurrency=min(concurrency, len(recent_remaining)),
+                max_total_s=proxy_timeout + 2.0,
+            )
+            proxy_attempts += tried_n
+            if winner is not None:
+                _write_cached_proxy(conn, winner)
+                print(f"[buonkuop] Thu thập thành công qua proxy {mask_proxy_url(winner)}")
+                return text
+            if err is not None:
+                last_proxy_err = err
 
     # 3. Direct fetch
     if not has_any_proxy:
@@ -805,39 +995,59 @@ def fetch_text_with_failover(
     except Exception as exc:  # noqa: BLE001
         direct_err = _format_error(exc)
 
-    # 4. Parallel waves over remaining proxy pool
-    cached = _read_cached_proxy(conn)
-    norm_cached = normalize_proxy_url(cached) if cached and cached != "direct" else None
-    skip = set(explicit_proxies)
-    if norm_cached and not explicit_proxies:
-        skip.add(norm_cached)
-    remaining_pool = [p for p in file_proxies if p not in skip]
-
+    # 4. Sliding worker pool over remaining proxy pool
     deadline = time.monotonic() + max_total_s
-    for idx in range(0, len(remaining_pool), concurrency):
-        left = deadline - time.monotonic()
-        if left <= 0.5:
-            break
-        wave = remaining_pool[idx : idx + concurrency]
-        wave_timeout = min(proxy_timeout, left)
-        res = _race_wave(
+    remaining_pool = [p for p in file_proxies if p not in tried]
+    tried.update(remaining_pool)
+    if remaining_pool:
+        winner, text, tried_n, err = _race_pool(
             url,
-            wave,
-            proxy_timeout=wave_timeout,
-            connect_timeout=min(connect_timeout, wave_timeout),
+            remaining_pool,
+            proxy_timeout=proxy_timeout,
+            connect_timeout=connect_timeout,
             validate=validate,
             headers=headers,
+            concurrency=concurrency,
+            max_total_s=max(0.5, deadline - time.monotonic()),
         )
-        if res[0] is not None:
-            winner, text, tried = res
-            proxy_attempts += tried
+        proxy_attempts += tried_n
+        if winner is not None:
             _write_cached_proxy(conn, winner)
             print(f"[buonkuop] Thu thập thành công qua proxy {mask_proxy_url(winner)}")
             return text
-        _none, _none_text, tried, err = res
-        proxy_attempts += tried
         if err is not None:
-            last_proxy_err = _format_error(err)
+            last_proxy_err = err
+
+    # 5. Fallback: refresh VN proxy list online when static pool is exhausted
+    if auto_refresh and not explicit_proxies and file_proxies:
+        try:
+            online = fetch_online_proxies()
+            fresh_pool = []
+            for raw in online or []:
+                norm = normalize_proxy_url(raw)
+                if norm and norm not in tried:
+                    tried.add(norm)
+                    fresh_pool.append(norm)
+            if fresh_pool:
+                winner, text, tried_n, err = _race_pool(
+                    url,
+                    fresh_pool,
+                    proxy_timeout=proxy_timeout,
+                    connect_timeout=connect_timeout,
+                    validate=validate,
+                    headers=headers,
+                    concurrency=concurrency,
+                    max_total_s=max(online_max_total_s, deadline - time.monotonic()),
+                )
+                proxy_attempts += tried_n
+                if winner is not None:
+                    _write_cached_proxy(conn, winner)
+                    print(f"[buonkuop] Thu thập thành công qua proxy online {mask_proxy_url(winner)}")
+                    return text
+                if err is not None:
+                    last_proxy_err = err
+        except Exception as exc:  # noqa: BLE001
+            last_proxy_err = f"online refresh: {_format_error(exc)}"
 
     parts = []
     if direct_err:

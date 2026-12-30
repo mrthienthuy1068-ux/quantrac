@@ -159,7 +159,7 @@ function makeSocketReader(socket) {
   };
 }
 
-test("parseProxyListText filters, prioritizes VN HTTPS > HTTP > SOCKS5 > SOCKS4, sorts and deduplicates", () => {
+test("parseProxyListText filters, prioritizes VN HTTPS > SOCKS5 > HTTP > SOCKS4, sorts and deduplicates", () => {
   const jsonText = JSON.stringify([
     { ip_address: "1.1.1.1", port: 1080, protocols: ["SOCKS4"], country_code: "VN", uptime: 100, latency: 10, is_working: true },
     { ip_address: "2.2.2.2", port: 1080, protocols: ["SOCKS5"], country_code: "VN", uptime: 99, latency: 50, is_working: true },
@@ -173,8 +173,8 @@ test("parseProxyListText filters, prioritizes VN HTTPS > HTTP > SOCKS5 > SOCKS4,
   assert.deepEqual(proxy.parseProxyListText(jsonText), [
     "http://5.5.5.5:8080",
     "http://4.4.4.4:8080",
-    "http://3.3.3.3:8080",
     "socks5h://2.2.2.2:1080",
+    "http://3.3.3.3:8080",
     "socks4a://1.1.1.1:1080",
     "http://6.6.6.6:8080",
   ]);
@@ -407,6 +407,7 @@ test("failover rejects invalid 200 HTML, caches winning proxy, and reuses it on 
     proxyTimeout: 3000,
     connectTimeout: 2000,
     concurrency: 5,
+    autoRefresh: false,
     validate: buonkuop.hasStationBlocks,
     logger: { log() {} },
   };
@@ -449,6 +450,7 @@ test("explicit proxy credentials are redacted from errors and never persisted in
       directTimeout: 1000,
       explicitTimeout: 1500,
       connectTimeout: 1000,
+      autoRefresh: false,
       logger: { log() {} },
     }),
     (err) => {
@@ -462,5 +464,135 @@ test("explicit proxy credentials are redacted from errors and never persisted in
   assert.equal(
     ctx.conn.get("SELECT value FROM collector_state WHERE key=?", proxy.LAST_PROXY_KEY),
     null
+  );
+});
+
+test("stalled CONNECT proxy rejects promptly within timeout instead of deadlocking", async (t) => {
+  const sockets = new Set();
+  const stalled = net.createServer((sock) => {
+    sockets.add(sock);
+    sock.on("close", () => sockets.delete(sock));
+    sock.on("error", () => {});
+    // Intentionally accept TCP and never reply to CONNECT.
+  });
+  const port = await listenServer(stalled);
+  t.after(async () => {
+    for (const s of sockets) s.destroy();
+    await closeServer(stalled);
+  });
+
+  const t0 = Date.now();
+  await assert.rejects(
+    proxy.fetchViaProxy("https://example.invalid:2016/pclb/quantrac.aspx", `http://127.0.0.1:${port}`, {
+      timeout: 600,
+      connectTimeout: 500,
+    }),
+    /timeout/i
+  );
+  const elapsed = Date.now() - t0;
+  assert.ok(elapsed < 1500, `expected timeout < 1500ms, got ${elapsed}ms`);
+});
+
+test("abrupt TCP RST during race does not crash and working proxy still wins", async (t) => {
+  const target = http.createServer((req, res) => {
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    res.end('<h5 class="card-title">BUÔN KUỐP</h5>');
+  });
+  const targetPort = await listenServer(target);
+  t.after(() => closeServer(target));
+
+  const rstProxy = net.createServer((sock) => {
+    sock.on("error", () => {});
+    sock.resetAndDestroy?.();
+    if (!sock.destroyed) sock.destroy();
+  });
+  const rstPort = await listenServer(rstProxy);
+  t.after(() => closeServer(rstProxy));
+
+  const goodProxy = http.createServer((req, res) => {
+    const u = new URL(req.url);
+    const up = http.request({ host: "127.0.0.1", port: u.port, path: u.pathname }, (upRes) => {
+      res.writeHead(upRes.statusCode, upRes.headers);
+      upRes.pipe(res);
+    });
+    up.on("error", (err) => {
+      res.writeHead(502);
+      res.end(err.message);
+    });
+    req.pipe(up);
+  });
+  const goodPort = await listenServer(goodProxy);
+  t.after(() => closeServer(goodProxy));
+
+  const res = await proxy.racePool(
+    `http://invalid.invalid:${targetPort}/pclb/quantrac.aspx`,
+    [`http://127.0.0.1:${rstPort}`, `http://127.0.0.1:${goodPort}`],
+    { proxyTimeout: 3000, connectTimeout: 2000, concurrency: 2, validate: buonkuop.hasStationBlocks }
+  );
+  assert.ok(res.winner);
+  assert.equal(res.winner.proxyUrl, `http://127.0.0.1:${goodPort}`);
+  assert.ok(res.winner.text.includes("BUÔN KUỐP"));
+});
+
+test("online auto-refresh fallback runs when static pool fails and caches winner", async (t) => {
+  const ctx = createTempContext();
+  t.after(() => ctx.cleanup());
+
+  const target = http.createServer((req, res) => {
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    res.end('<h5 class="card-title">BUÔN KUỐP</h5>');
+  });
+  const targetPort = await listenServer(target);
+  t.after(() => closeServer(target));
+
+  const onlineProxy = http.createServer((req, res) => {
+    const u = new URL(req.url);
+    const up = http.request({ host: "127.0.0.1", port: u.port, path: u.pathname }, (upRes) => {
+      res.writeHead(upRes.statusCode, upRes.headers);
+      upRes.pipe(res);
+    });
+    up.on("error", (err) => {
+      res.writeHead(502);
+      res.end(err.message);
+    });
+    req.pipe(up);
+  });
+  const onlinePort = await listenServer(onlineProxy);
+  t.after(() => closeServer(onlineProxy));
+
+  const deadPort = await getUnusedPort();
+  const proxyFile = path.join(ctx.tmpDir, "proxies.json");
+  fs.writeFileSync(
+    proxyFile,
+    JSON.stringify([
+      { ip_address: "127.0.0.1", port: deadPort, protocols: ["HTTP"], country_code: "VN", uptime: 99, latency: 1, is_working: true },
+    ])
+  );
+
+  let refreshCalled = 0;
+  const html = await proxy.fetchTextWithFailover(`http://invalid.invalid:${targetPort}/pclb/quantrac.aspx`, {
+    conn: ctx.conn,
+    proxies: [],
+    proxyFile,
+    directTimeout: 400,
+    proxyTimeout: 2000,
+    connectTimeout: 1000,
+    autoRefresh: true,
+    fetchOnlineProxies: async () => {
+      refreshCalled += 1;
+      return [`http://127.0.0.1:${onlinePort}`];
+    },
+    validate: buonkuop.hasStationBlocks,
+    logger: { log() {} },
+  });
+  assert.equal(refreshCalled, 1);
+  assert.ok(html.includes("BUÔN KUỐP"));
+  assert.equal(
+    ctx.conn.get("SELECT value FROM collector_state WHERE key=?", proxy.LAST_PROXY_KEY).value,
+    `http://127.0.0.1:${onlinePort}`
+  );
+  assert.deepEqual(
+    JSON.parse(ctx.conn.get("SELECT value FROM collector_state WHERE key=?", proxy.RECENT_PROXIES_KEY).value),
+    [`http://127.0.0.1:${onlinePort}`]
   );
 });
